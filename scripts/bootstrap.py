@@ -31,7 +31,7 @@ from minio.credentials import StaticProvider
 admin=MinioAdmin(endpoint=os.environ['MINIO_ENDPOINT'],credentials=StaticProvider(os.environ['MINIO_ACCESS_KEY'],os.environ['MINIO_SECRET_KEY']),secure=False)
 admin.user_add('tdzx-files',os.environ['MINIO_WRITE_SECRET'])
 admin.policy_add('tiandong-files',policy={'Version':'2012-10-17','Statement':[{'Effect':'Allow','Action':['s3:GetObject','s3:PutObject','s3:DeleteObject'],'Resource':['arn:aws:s3:::public-assets/*']},{'Effect':'Allow','Action':['s3:ListBucket'],'Resource':['arn:aws:s3:::public-assets']}]})
-admin.attach_policy('tiandong-files',user='tdzx-files')
+admin.attach_policy(['tiandong-files'],user='tdzx-files')
 print('File service storage account initialized.')
 
 from services.models import User
