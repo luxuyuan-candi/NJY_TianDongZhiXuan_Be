@@ -1,3 +1,5 @@
+from contextvars import ContextVar
+request_id=ContextVar("request_id",default="")
 import hashlib
 import json
 import logging
@@ -22,18 +24,21 @@ def require(ok, message, status=422, code='VALIDATION_ERROR'):
     if not ok: raise Problem(message, status, code)
 
 def digest(value): return hashlib.sha256(json.dumps(value,ensure_ascii=False,sort_keys=True,separators=(',',':')).encode()).hexdigest()
-def result(value): return {'data': value}
+def result(value): return {'data': value,'requestId':request_id.get()}
 def user_json(u): return {'id':u.id,'openid':u.id,'name':u.name,'phone':u.phone,'avatar':u.avatar,'role':u.role,'version':u.version}
 
 async def internal(base, method, route, body=None):
-    try:
-        async with httpx.AsyncClient(timeout=httpx.Timeout(5,connect=2)) as client:
-            r = await client.request(method,base+route,json=body)
-        if r.status_code>=400:
-            raise Problem('依赖服务请求失败',503,'DEPENDENCY_UNAVAILABLE')
-        return r.json()['data']
-    except httpx.HTTPError as exc:
-        raise Problem('依赖服务暂不可用',503,'DEPENDENCY_UNAVAILABLE') from exc
+    for attempt in range(2 if method=='GET' else 1):
+        try:
+            async with httpx.AsyncClient(timeout=httpx.Timeout(5,connect=2)) as client:
+                r=await client.request(method,base+route,json=body)
+            if r.status_code>=400:
+                if method=='GET' and attempt==0 and r.status_code>=500:continue
+                raise Problem('依赖服务请求失败',503,'DEPENDENCY_UNAVAILABLE')
+            return r.json()['data']
+        except httpx.HTTPError as exc:
+            if method=='GET' and attempt==0:continue
+            raise Problem('依赖服务暂不可用',503,'DEPENDENCY_UNAVAILABLE') from exc
 
 async def actor(request:Request, role='user'):
     openid=request.headers.get('x-openid','').strip()
@@ -113,7 +118,10 @@ async def resolve_files(ids):
             rows=[db.get(File,x) for x in ids]
             require(all(rows),'图片引用无效')
             return [{'fileId':r.id,'url':settings.public_base+'/'+r.object_key,'objectKey':r.object_key} for r in rows]
-    return await internal(settings.file_url,'POST','/internal/v1/files/batch',{'ids':ids})
+    items=[]
+    for start in range(0,len(ids),200):
+        items.extend(await internal(settings.file_url,'POST','/internal/v1/files/batch',{'ids':ids[start:start+200]}))
+    return items
 
 async def decorate_images(data):
     ids=data.get('fileIds',[]);body=data.get('bodyFileIds',[])

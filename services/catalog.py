@@ -7,6 +7,7 @@ from sqlalchemy.exc import IntegrityError
 from common.db import Session,now
 from common.api import actor,require,result,validate,uid,digest,resolve_files,internal,log,Problem
 from common.config import settings
+from common import cache
 from services.models import Category,Product,Spec,Purchase,PurchaseEvent,Land,Article,Expert,CustomerService,Idempotency
 
 MODELS={'categories':Category,'products':Product,'sales':Purchase,'lands':Land,'articles':Article,'experts':Expert}
@@ -47,21 +48,34 @@ def install(kind,router):
     model=MODELS[kind];route='purchases' if kind=='sales' else kind
     async def listing(request:Request,page:int=1,pageSize:int=20,q:str='',management=False):
         user=await actor(request,'admin' if management else 'user') if kind=='sales' or management else None
-        page=max(page,1);pageSize=min(max(pageSize,1),100);stmt=select(model)
+        page=max(page,1);pageSize=min(max(pageSize,1),100)
+        cache_key=cache.key(kind,['list',page,pageSize,q]) if kind!='sales' and not management else None
+        if cache_key:
+            cached=await cache.read(cache_key)
+            if cached is not None:return result(cached)
+        stmt=select(model)
         if kind=='sales' and not management: stmt=stmt.where(model.owner==user['id'])
         if kind in ['products','articles'] and not management: stmt=stmt.where(model.status==('上架' if kind=='products' else '发布'))
         if q: stmt=stmt.where(model.name.contains(q,autoescape=True) | model.payload.cast(__import__('sqlalchemy').String).contains(q,autoescape=True))
         with Session() as db:
             total=db.scalar(select(func.count()).select_from(stmt.subquery()))
             rows=db.scalars(stmt.order_by(model.created_at.desc()).offset((page-1)*pageSize).limit(pageSize)).all()
-            return result({'items':await present(kind,rows,db),'page':page,'pageSize':pageSize,'total':total})
+            value={'items':await present(kind,rows,db),'page':page,'pageSize':pageSize,'total':total}
+            if cache_key:await cache.write(cache_key,value,60)
+            return result(value)
     async def detail(id:str,request:Request,management=False):
+        cache_key=cache.key(kind,['detail',id]) if kind!='sales' and not management else None
+        if cache_key:
+            cached=await cache.read(cache_key)
+            if cached is not None:return result(cached)
         user=await actor(request,'admin' if management else 'user') if kind=='sales' or management else None
         with Session() as db:
             r=db.get(model,id);require(r is not None,'内容不存在',404,'NOT_FOUND')
             if kind=='sales' and not management: require(r.owner==user['id'],'内容不存在',404,'NOT_FOUND')
             if kind in ['products','articles'] and not management: require(r.status==('上架' if kind=='products' else '发布'),'内容不存在或已下架',404,'NOT_FOUND')
-            return result((await present(kind,[r],db))[0])
+            value=(await present(kind,[r],db))[0]
+            if cache_key:await cache.write(cache_key,value,120)
+            return result(value)
     async def save(request:Request,body:dict,id=None):
         user=await actor(request,'user' if kind=='sales' else 'admin')
         body={**body};idem=request.headers.get('idempotency-key','');body_hash=digest(body)
@@ -98,7 +112,9 @@ def install(kind,router):
             if kind=='sales' and not id:db.add(Idempotency(id=uid(),owner=user['id'],idem_key=idem,body_hash=body_hash,record_id=r.id))
             response=(await present(kind,[r],db))[0]
         await bind_files(kind,r.id,d)
-        return JSONResponse({'data':response},status_code=200 if id else 201)
+        if kind!='sales':await cache.clear(kind)
+        if kind=='categories':await cache.clear('products')
+        return JSONResponse(result(response),status_code=200 if id else 201)
     async def public_list(request:Request,page:int=1,pageSize:int=20,q:str=''):return await listing(request,page,pageSize,q)
     async def public_detail(id:str,request:Request):return await detail(id,request)
     async def admin_list(request:Request,page:int=1,pageSize:int=20,q:str=''):return await listing(request,page,pageSize,q,True)

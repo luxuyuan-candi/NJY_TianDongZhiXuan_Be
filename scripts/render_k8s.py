@@ -12,6 +12,7 @@ def svc(name,port):add('Service',name,{'selector':{'app':name},'ports':[{'name':
 for domain in ['auth','user','product','purchase','industry','diagnosis','file','worker']:
     name='tiandong-'+('diagnosis-worker' if domain=='worker' else domain+'-service');actual='diagnosis' if domain=='worker' else domain
     env=[{'name':'DOMAIN','value':actual},secret_env('DATABASE_URL','DATABASE_URL','tiandong-'+actual+'-db-secret')]
+    if actual in ['product','industry']:env+=[secret_env('CACHE_REDIS_URL','CACHE_REDIS_URL','tiandong-redis-secret')]
     if actual=='diagnosis':env+=[secret_env('REDIS_URL','REDIS_URL','tiandong-redis-secret')]
     if domain=='auth':env+=[secret_env('WECHAT_APPSECRET','WECHAT_APPSECRET','tiandong-wechat-secret')]
     if domain=='file':env+=[secret_env('MINIO_ACCESS_KEY','MINIO_ACCESS_KEY','tiandong-file-secret'),secret_env('MINIO_SECRET_KEY','MINIO_SECRET_KEY','tiandong-file-secret')]

@@ -10,7 +10,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError,SQLAlchemyError
 from common.db import engine
-from common.api import Problem
+from common.api import Problem,request_id
 from common.config import settings
 
 logging.basicConfig(level=logging.INFO,format='%(message)s')
@@ -32,8 +32,11 @@ def create_app(domain):
     @app.middleware('http')
     async def trace(request,call_next):
         request.state.request_id=uuid4().hex;start=time.monotonic()
-        response=await call_next(request);response.headers['X-Request-Id']=request.state.request_id
-        logging.info(__import__('json').dumps({'requestId':request.state.request_id,'service':domain,'method':request.method,'route':getattr(request.scope.get('route'),'path','unknown'),'status':response.status_code,'durationMs':round((time.monotonic()-start)*1000)},ensure_ascii=False))
+        token=request_id.set(request.state.request_id)
+        try:response=await call_next(request)
+        finally:request_id.reset(token)
+        response.headers['X-Request-Id']=request.state.request_id
+        logging.info(__import__('json').dumps({'requestId':request.state.request_id,'service':domain,'version':settings.version,'method':request.method,'route':getattr(request.scope.get('route'),'path','unknown'),'status':response.status_code,'durationMs':round((time.monotonic()-start)*1000)},ensure_ascii=False))
         return response
     @app.exception_handler(Problem)
     async def problem(request,exc):return JSONResponse({'error':{'code':exc.code,'message':exc.message},'requestId':getattr(request.state,'request_id','')},exc.status)
