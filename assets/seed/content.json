@@ -1,0 +1,233 @@
+{
+  "products": [
+    {
+      "id": "p1",
+      "name": "道地鲜天冬 · 精选大果",
+      "category": "鲜天冬",
+      "origin": "四川 · 内江",
+      "images": [
+        "/assets/herb-fresh.png"
+      ],
+      "status": "上架",
+      "description": "来自天冬种植基地，颗粒饱满，鲜采分选。模拟商品，仅用于页面演示。",
+      "parameters": "类型：鲜天冬\n产地：四川内江\n储存：阴凉通风处",
+      "logistics": "具体运输方式与费用以线下沟通为准。",
+      "specs": [
+        {
+          "id": "s1",
+          "name": "精选大果",
+          "price": "28.00",
+          "min": "5",
+          "stock": "680"
+        },
+        {
+          "id": "s2",
+          "name": "普通中果",
+          "price": "22.00",
+          "min": "10",
+          "stock": "1200"
+        }
+      ]
+    },
+    {
+      "id": "p2",
+      "name": "日晒干天冬 · 自然本味",
+      "category": "干天冬",
+      "origin": "四川 · 内江",
+      "images": [
+        "/assets/herb-dry.png"
+      ],
+      "status": "上架",
+      "description": "精心分选，干燥处理，保留草本的自然质感。模拟商品。",
+      "parameters": "类型：干天冬\n规格：精选条形",
+      "logistics": "运输安排以线下沟通为准。",
+      "specs": [
+        {
+          "id": "s1",
+          "name": "精选干货",
+          "price": "86.00",
+          "min": "2",
+          "stock": "150"
+        }
+      ]
+    },
+    {
+      "id": "p3",
+      "name": "基地鲜天冬 · 产地直供",
+      "category": "鲜天冬",
+      "origin": "贵州 · 遵义",
+      "images": [
+        "/assets/herb-field.png"
+      ],
+      "status": "上架",
+      "description": "基地直供天冬，统一分选，支持意向选购。",
+      "parameters": "类型：鲜天冬",
+      "logistics": "",
+      "specs": [
+        {
+          "id": "s1",
+          "name": "基地统货",
+          "price": "19.80",
+          "min": "20",
+          "stock": "2800"
+        }
+      ]
+    }
+  ],
+  "categories": [
+    {
+      "id": "c1",
+      "name": "鲜天冬",
+      "description": "鲜采天冬"
+    },
+    {
+      "id": "c2",
+      "name": "干天冬",
+      "description": "干燥天冬产品"
+    }
+  ],
+  "lands": [
+    {
+      "id": "l1",
+      "name": "内江向阳坡地 · 连片种植基地",
+      "images": [
+        "/assets/land.png"
+      ],
+      "region": [
+        "四川省",
+        "内江市",
+        "东兴区"
+      ],
+      "address": "示范种植区 01 号（模拟地址）",
+      "area": "65",
+      "price": "800",
+      "years": "5",
+      "type": "租赁",
+      "status": "可咨询",
+      "description": "土层深厚，排水条件良好。适种情况需结合现场勘察确认。",
+      "facilities": "通村道路、灌溉水源"
+    },
+    {
+      "id": "l2",
+      "name": "山间生态地块 · 土地流转",
+      "images": [
+        "/assets/herb-field.png"
+      ],
+      "region": [
+        "贵州省",
+        "遵义市",
+        "汇川区"
+      ],
+      "address": "演示基地 02 号",
+      "area": "32",
+      "price": "600",
+      "years": "3",
+      "type": "流转",
+      "status": "已流转",
+      "description": "连片地块，已完成流转，保留展示供参考。",
+      "facilities": ""
+    }
+  ],
+  "articles": [
+    {
+      "id": "a1",
+      "name": "从一株天冬开始，认识道地草本",
+      "images": [
+        "/assets/herb-field.png"
+      ],
+      "summary": "走进天冬种植基地，了解生长环境与产业故事。",
+      "body": "从选地到田间管理，每一步都需要结合当地土壤、气候与水源条件。\n\n天冬智选希望让种植信息与产业服务更容易连接。\n\n本篇为演示资讯，后续由公司维护真实内容。",
+      "status": "发布",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "a2",
+      "name": "冬季田间管理，这些细节值得关注",
+      "images": [
+        "/assets/land.png"
+      ],
+      "summary": "关注排水、田间巡视与生长记录。",
+      "body": "定期巡视地块，记录植株变化，保持排水通畅。发现异常时，可拍摄整体及局部图片，再联系专业人员判断。\n\n此处为模拟文章，不作为具体施药指导。",
+      "status": "发布",
+      "date": "2026-12-04"
+    }
+  ],
+  "experts": [
+    {
+      "id": "e1",
+      "name": "陈老师",
+      "title": "天冬种植顾问",
+      "specialty": "天冬栽培 · 田间管理",
+      "images": [
+        "/assets/expert.png"
+      ],
+      "phone": "13800000001",
+      "wechat": "tdzx_demo_expert",
+      "description": "关注草本种植与田间管理。专家资料及联系方式均为演示占位，请勿拨打。"
+    },
+    {
+      "id": "e2",
+      "name": "林老师",
+      "title": "产业技术顾问",
+      "specialty": "病虫观察 · 基地规划",
+      "images": [],
+      "phone": "",
+      "wechat": "tdzx_demo_lin",
+      "description": "为种植户提供产业咨询服务。模拟资料。"
+    }
+  ],
+  "users": [
+    {
+      "id": "demo-user",
+      "name": "",
+      "phone": "",
+      "avatar": "",
+      "role": "普通用户"
+    },
+    {
+      "id": "demo-admin",
+      "name": "基地管理员",
+      "role": "管理员",
+      "phone": "",
+      "avatar": ""
+    },
+    {
+      "id": "demo-super",
+      "name": "公司负责人",
+      "role": "超级管理员",
+      "phone": "",
+      "avatar": ""
+    }
+  ],
+  "sales": [
+    {
+      "id": "sale-demo",
+      "owner": "demo-user",
+      "name": "张师傅",
+      "phone": "13800000002",
+      "category": "鲜天冬",
+      "weight": "350",
+      "price": "23.00",
+      "region": [
+        "四川省",
+        "内江市",
+        "东兴区"
+      ],
+      "address": "演示种植基地 03 号",
+      "supplyDate": "2026-12-20",
+      "images": [
+        "/assets/herb-fresh.png"
+      ],
+      "status": "待联系",
+      "createdAt": "2026-12-05 09:30",
+      "updatedAt": "2026-12-05 09:30"
+    }
+  ],
+  "diagnoses": [],
+  "service": {
+    "phone": "4000000000",
+    "wechat": "tdzx_demo_service",
+    "hours": "周一至周日 09:00—18:00",
+    "description": "欢迎咨询天冬产品、收购与土地信息。当前联系方式为模拟数据。"
+  }
+}
