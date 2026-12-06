@@ -31,6 +31,10 @@ for kind,size,image,port,args,env,extra in [
     affinity={'required':{'nodeSelectorTerms':[{'matchExpressions':[{'key':'kubernetes.io/hostname','operator':'In','values':[NODE]}]}]}}
     add('PersistentVolume',name+'-pv',{'capacity':{'storage':size},'accessModes':['ReadWriteOnce'],'persistentVolumeReclaimPolicy':'Retain','storageClassName':'local-storage','local':{'path':ROOT+'/'+kind},'nodeAffinity':affinity})
     svc(name,port)
+    if kind=='minio':
+        svc('tiandong-minio-console',9001)
+        resources[-1]['spec']['selector']={'app':name}
+        env+=[{'name':'MINIO_BROWSER_REDIRECT_URL','value':'https://www.njwjxy.cn:30443/tiandong-minio-console/'}]
     mount='/var/lib/mysql' if kind=='mysql' else '/data'
     container={'name':kind,'image':image,'imagePullPolicy':'IfNotPresent','ports':[{'containerPort':port}],'env':env,'volumeMounts':[{'name':'data','mountPath':mount}],'resources':{'requests':{'cpu':'50m','memory':'256Mi' if kind=='mysql' else '64Mi'},'limits':{'cpu':'1','memory':'768Mi' if kind=='mysql' else '384Mi'}},'readinessProbe':{'tcpSocket':{'port':port},'periodSeconds':10},**extra}
     if args:container['args']=args
@@ -41,5 +45,6 @@ for domain,prefixes in {'auth':['auth'],'user':['users','admin/users'],'product'
 base={'ingressClassName':'nginx','tls':[{'hosts':['www.njwjxy.cn'],'secretName':'tiandong-ingress-tls'}]}
 r=add('Ingress','tiandong-api-ingress',{**base,'rules':[{'host':'www.njwjxy.cn','http':{'paths':paths}}]});r['metadata']['annotations']={'nginx.ingress.kubernetes.io/proxy-body-size':'12m','nginx.ingress.kubernetes.io/proxy-read-timeout':'30'}
 r=add('Ingress','tiandong-assets-ingress',{**base,'rules':[{'host':'www.njwjxy.cn','http':{'paths':[{'path':'/tiandong-minio/public-assets(/|$)(.*)','pathType':'ImplementationSpecific','backend':{'service':{'name':'tiandong-minio','port':{'number':9000}}}}]}}]});r['metadata']['annotations']={'nginx.ingress.kubernetes.io/use-regex':'true','nginx.ingress.kubernetes.io/rewrite-target':'/public-assets/$2'}
+r=add('Ingress','tiandong-minio-console-ingress',{**base,'rules':[{'host':'www.njwjxy.cn','http':{'paths':[{'path':'/tiandong-minio-console(/|$)(.*)','pathType':'ImplementationSpecific','backend':{'service':{'name':'tiandong-minio-console','port':{'number':9001}}}}]}}]});r['metadata']['annotations']={'nginx.ingress.kubernetes.io/use-regex':'true','nginx.ingress.kubernetes.io/rewrite-target':'/$2','nginx.ingress.kubernetes.io/proxy-body-size':'100m','nginx.ingress.kubernetes.io/proxy-read-timeout':'300','nginx.ingress.kubernetes.io/proxy-send-timeout':'300'}
 add('NetworkPolicy','tiandong-internal-boundary',{'podSelector':{},'policyTypes':['Ingress'],'ingress':[{'from':[{'podSelector':{}},{'namespaceSelector':{'matchLabels':{'kubernetes.io/metadata.name':'ingress-nginx'}}}]}]})
 print(json.dumps({'apiVersion':'v1','kind':'List','items':resources},ensure_ascii=False,indent=2))

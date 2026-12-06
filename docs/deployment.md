@@ -44,3 +44,7 @@ GitHub Actions 在 main/版本标签运行测试并发布 GHCR 镜像。部署�
 后端 pytest 6 项场景测试，前端 26 项测试及 19 路由/22 模板编译检查通过。公网 HTTPS、真实微信身份交换、公开图片读取、图片上传、AI 任务成功、角色保护、出售幂等与撤回、前端首页/我的/购物车/诊断结果均完成联调。示例插画诊断返回“不确定”，证明实际识图而非模拟结果。
 
 商品、土地、专家、资讯为可管理的初始示例；客服真实电话和微信待管理员在小程序中填写。小程序上传指开发版本，不等同于提交审核或发布上线。
+
+## MinIO 网页管理入口（2026-12-06）
+
+控制台地址：https://www.njwjxy.cn:30443/tiandong-minio-console/ 。新增独立 ClusterIP Service tiandong-minio-console:9001 及 HTTPS Ingress，配置 MINIO_BROWSER_REDIRECT_URL 支持子路径；S3 文件公开读取入口保持原路径。管理员账号 tdzx-root，密码仅保存在本地私密配置和 Kubernetes Secret。已验证登录返回 204、会话建立成功、桶列表返回 public-assets、前端脚本加载 200。
