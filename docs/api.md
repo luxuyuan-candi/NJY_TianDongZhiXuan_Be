@@ -46,3 +46,9 @@
 - POST /tiandong/api/orders 携带 X-Openid 和 Idempotency-Key。items 包含 1 至 100 项，每项传 productId、specId、quantity（公斤）、price（元/公斤）。服务端复核上架状态、规格、起订量、库存及价格，逐行四舍五入到分再合计。订单线下处理，不扣库存。同一用户同一键重试返回原订单，变更请求内容返回 409。
 - GET /tiandong/api/orders 携带 X-Openid，按时间倒序返回当前身份的 items 和 hasMore。page 从 1 开始，pageSize 默认 10，最多 50。
 - 上线前执行 alembic upgrade head，授予 td_product 对 tiandong.product_orders 的 SELECT 和 INSERT 权限，更新商品服务及 /tiandong/api/orders 入口路由。
+
+## 鲜天冬智能辨别
+
+POST /tiandong/api/diagnoses/grade/tasks 使用 X-Openid 和 Idempotency-Key，fileIds 仅传一个已上传的 diagnosis 图片 ID。GET 同路径分页查本人辨别记录。GET /tiandong/api/diagnoses/{id} 查询状态，成功后返回 resultImage、measurements、counts，原图在 images。原病虫诊断列表排除分级任务。
+
+部署时先更新 diagnosis-worker 再更新 diagnosis-service，复用诊断任务表、文件服务、队列和视觉模型配置。照片需白底俯拍，同平面放一把 0 至 2 厘米的完整毫米尺（21 条刻度线），每根分开。以轮廓最大内切圆直径估计最粗处，非鲜样品由视觉模型判别。受透视、阴影、遮挡和模型误判影响，临界值需实测复核。

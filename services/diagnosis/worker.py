@@ -57,7 +57,12 @@ def process(task_id):
                 with Session.begin() as db:db.execute(update(Diagnosis).where(Diagnosis.id==task_id,Diagnosis.version==version,Diagnosis.status=='RUNNING').values(lease_until=now()+timedelta(seconds=180)))
             except Exception:logging.warning('diagnosis_heartbeat_failed')
     thread=threading.Thread(target=heartbeat,daemon=True);thread.start();output=None;error=None;started=time.monotonic()
-    try:output=infer(payload)
+    try:
+        if payload.get('kind')=='grade':
+            from services.diagnosis.grading import grade_photo
+            output=grade_photo(payload, r.owner, task_id)
+        else:
+            output=infer(payload)
     except AIError as exc:error=exc
     except Exception:error=AIError('WORKER_ERROR','任务执行暂时失败',True)
     finally:stop.set()
