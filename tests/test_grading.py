@@ -24,7 +24,13 @@ def test_scale_and_measurements():
     assert abs(scale-80)<1 and len(objects)==4
     result = annotate(im,objects,['fresh']*3+['other'])
     assert [r['grade'] for r in result]==['3','2','1','×']
-    assert im[80,350,2]>180
+    # Check the red badge at the actual measured centre, not the ellipse
+    # centre, which may now be covered by the adjacent diameter label.
+    for row in result:
+        x,y=row['x'],row['y']
+        badge=im[y-10:y+10,x-10:x+10]
+        assert np.count_nonzero((badge[:,:,2]>180)&(badge[:,:,0]<50))>80
+    assert np.count_nonzero(np.all(im==[46,65,23],axis=2))>200
 
 
 def test_grade_history(monkeypatch):
@@ -137,3 +143,29 @@ def test_ambiguous_scale_rejected():
     with pytest.raises(AIError) as error:
         ruler(gray)
     assert error.value.code=='RULER'
+
+
+def test_detached_ticks_and_shadow_separation():
+    im=np.full((600,800,3),180,np.uint8)
+    for i in range(21):
+        cv.line(im,(70+12*i,35),(70+12*i,35+(46 if i%5==0 else 28)),(80,80,80),3)
+    cv.rectangle(im,(220,265),(580,340),(55,55,55),-1)
+    for y in (210,390):
+        cv.ellipse(im,(400,y),(260,80),0,0,360,(55,115,170),-1)
+    for image in (im,cv.rotate(im,0)):
+        scale,objs=measure(image)
+        assert scale==pytest.approx(120,abs=1)
+        assert len(objs)==2
+        assert all(1.25<o['cm']<1.4 for o in objs)
+
+
+def test_touching_parallel_roots():
+    from services.diagnosis.grading import separate
+    gray=np.full((500,800),170,np.uint8)
+    mask=np.zeros_like(gray)
+    for y in (165,301):
+        cv.ellipse(mask,(400,y),(300,80),0,0,360,255,-1)
+    gray[mask>0]=110
+    cv.line(gray,(70,233),(730,233),35,12)
+    contour=cv.findContours(mask,0,2)[0][0]
+    assert len(separate(contour,gray,120))==2

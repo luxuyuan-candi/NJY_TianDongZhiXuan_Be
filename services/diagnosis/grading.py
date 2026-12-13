@@ -16,6 +16,48 @@ def grade(cm, fresh):
     return '3' if cm < 1 else '2' if cm <= 1.5 else '1'
 
 
+def detached_ticks(gray):
+    # Recover a ruler whose baseline has faded. Detect the strokes separately,
+    # then require 5 longer half-centimetre marks and a shared baseline.
+    for transpose in (False, True):
+        plane = gray.T.copy() if transpose else gray
+        dark = cv.morphologyEx(plane, cv.MORPH_BLACKHAT, np.ones((1,9),np.uint8))
+        strokes = cv.morphologyEx(np.uint8(dark>11), cv.MORPH_OPEN, np.ones((9,1),np.uint8))
+        boxes = [cv.boundingRect(c) for c in cv.findContours(strokes,cv.RETR_EXTERNAL,2)[0]]
+        ticks = sorted((x+w/2,y,h) for x,y,w,h in boxes if 11<=h<=150 and w<=min(14,h*.45))
+        if not 19<=len(ticks)<=600:
+            continue
+        for i,(x,y,h) in enumerate(ticks):
+            for u,v,k in ticks[i+18:]:
+                step = (u-x)/20
+                if step > h*.43:
+                    break
+                if step<5 or step<h*.17 or abs(y-v)>step*3 or abs(k-h)>.3*h:
+                    continue
+                for flip in (0,1):
+                    marks = {}
+                    for a,b,c in ticks[i:]:
+                        if a>u:
+                            break
+                        pos = (a-x)/step
+                        slot = round(pos)
+                        base = y+flip*h+(v-y+flip*(k-h))*pos/20
+                        if abs(pos-slot)<.32 and abs(b+flip*c-base)<step*.95:
+                            marks[slot]=(a,b,c)
+                    if len(marks)<19 or not all(j in marks for j in range(0,21,5)):
+                        continue
+                    major = [c for j,(_,_,c) in marks.items() if j%5==0]
+                    minor = [c for j,(_,_,c) in marks.items() if j%5]
+                    if min(major)<1.22*np.median(minor) or max(np.diff(sorted(marks)))>2:
+                        continue
+                    top = min(b for _,b,_ in marks.values())-4
+                    bottom = max(b+c for _,b,c in marks.values())+4
+                    box = (int(x)-5,top,round(u-x)+11,bottom-top)
+                    if transpose:
+                        box = (box[1],box[0],box[3],box[2])
+                    yield math.hypot(u-x,v-y)/2,box
+
+
 def ruler(gray):
     # Keep the high-contrast pass first. Fainter baselines can fragment while
     # individual ticks remain visible, so retry with a lower local contrast.
@@ -35,6 +77,9 @@ def ruler(gray):
                 raise AIError('RULER', '刻度比例不一致，请只保留一把清晰的 2 厘米尺')
     if found:
         return found
+    recovered = list(detached_ticks(gray))
+    if len(recovered)==1:
+        return recovered[0]
     raise AIError('RULER', '未能核准比例，请拍全 2 厘米尺的两端和毫米刻度，避免反光或遮挡')
 
 
@@ -80,11 +125,63 @@ def ruler_candidates(gray, contrast):
     return matches
 
 
+def separate(contour, gray, scale):
+    # Only cut broad silhouettes if two long parallel cores survive removal
+    # of the shadow. Reject end-to-end fragments of a single curved root.
+    x,y,w,h = cv.boundingRect(contour)
+    long,short = max(w,h),min(w,h)
+    if short < 1.6*scale or long < 3*scale or long < short*1.35:
+        return [contour]
+    region = np.zeros((h,w),np.uint8)
+    cv.drawContours(region,[contour],-1,255,-1,offset=(-x,-y))
+    patch = gray[y:y+h,x:x+w]
+    width = min(61,round(scale*.38)|1)
+    kernel = cv.getStructuringElement(cv.MORPH_ELLIPSE,(width,width))
+    for cutoff in (45,50,55,60):
+        cores = cv.morphologyEx(np.where(patch>=cutoff,region,0),cv.MORPH_OPEN,kernel)
+        parts = []
+        for c in cv.findContours(cores,cv.RETR_EXTERNAL,2)[0]:
+            a,b,u,v = cv.boundingRect(c)
+            if h>w:
+                a,b,u,v = b,a,v,u
+            if u>.49*long and u>1.8*v and cv.contourArea(c)>.13*cv.contourArea(contour):
+                parts.append((a,b,u,v,c))
+        if len(parts)!=2:
+            continue
+        a,b,u,v,_ = parts[0]
+        d,e,m,n,_ = parts[1]
+        if min(a+u,d+m)-max(a,d)<.4*long or abs(b+v/2-e-n/2)<.32*short:
+            continue
+        seeds = np.full_like(region,255)
+        cv.drawContours(seeds,[part[4] for part in parts],-1,0,-1)
+        _,nearest = cv.distanceTransformWithLabels(seeds,cv.DIST_L2,5)
+        if nearest.max()!=2:
+            continue
+        pieces = []
+        for label in (1,2):
+            part_mask = np.where(nearest==label,region,0)
+            cs = cv.findContours(part_mask,cv.RETR_EXTERNAL,2,offset=(x,y))[0]
+            pieces.append(max(cs,key=cv.contourArea))
+        return pieces
+    return [contour]
+
+
 def measure(image):
     gray = cv.cvtColor(image, cv.COLOR_BGR2GRAY)
     scale, (x, y, w, h) = ruler(gray)
     hsv = cv.cvtColor(image, cv.COLOR_BGR2HSV)
-    mask = np.uint8((hsv[:, :, 1] >= 46) | (gray < 85)) * 255
+    # Neutral cast shadows can connect two adjacent roots. Keep colour
+    # boundaries and retain separate dark objects for non-root review.
+    yellow = cv.cvtColor(image,cv.COLOR_BGR2LAB)[:,:,2]
+    color = np.uint8(((hsv[:,:,1] >= 46) & (yellow >= 136)) |
+                     ((hsv[:,:,1] >= 80) & (hsv[:,:,0] > 35) & (gray > 85)))*255
+    mask = color.copy()
+    for c in cv.findContours(np.uint8(gray<85),cv.RETR_EXTERNAL,cv.CHAIN_APPROX_SIMPLE)[0]:
+        if cv.contourArea(c)<scale**2*.4:
+            continue
+        a,d,u,v = cv.boundingRect(c)
+        if np.count_nonzero(color[d:d+v,a:a+u]) < .1*u*v:
+            cv.drawContours(mask,[c],-1,255,-1)
     # Exclude thin red callouts and numbered red disks on already marked examples.
     red = cv.inRange(hsv, (0,155,110), (5,255,255)) | cv.inRange(hsv,(172,155,110),(180,255,255))
     for c in cv.findContours(red, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE)[0]:
@@ -94,9 +191,12 @@ def measure(image):
             cv.drawContours(mask,[c],-1,0,4)
     mask[max(y-3,0):y+h+3, max(x-3,0):x+w+3] = 0
     kernel = cv.getStructuringElement(cv.MORPH_ELLIPSE, (5, 5))
-    mask = cv.morphologyEx(cv.morphologyEx(mask, cv.MORPH_OPEN, kernel), cv.MORPH_CLOSE, kernel)
+    opening = min(31, max(5, round(scale*.2) | 1))
+    mask = cv.morphologyEx(mask, cv.MORPH_OPEN, cv.getStructuringElement(2,(opening,opening)))
+    mask = cv.morphologyEx(mask, cv.MORPH_CLOSE, kernel)
     objects = []
-    for contour in cv.findContours(mask, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE)[0]:
+    contours = cv.findContours(mask, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE)[0]
+    for contour in (c for original in contours for c in separate(original, gray, scale)):
         x, y, w, h = cv.boundingRect(contour)
         if x == 0 or y == 0 or x+w >= image.shape[1] or y+h >= image.shape[0]:
             continue
@@ -171,7 +271,7 @@ def predict(client, overview, image, objects, review):
     content = [dict(type='text',text=prompt), overview, image_part(detail_sheet(image,objects,review))]
     response = client.post(settings.ai_base.rstrip('/')+'/chat/completions',
         headers={'Authorization':'Bearer '+settings.ai_key},
-        json=dict(model=settings.ai_model,messages=[dict(role='user',content=content)],
+        json=dict(model=settings.ai_model,temperature=0,messages=[dict(role='user',content=content)],
                   response_format=dict(type='json_object'),thinking=dict(type='disabled'),max_tokens=700))
     response.raise_for_status()
     labels = json.loads(response.json()['choices'][0]['message']['content'])['labels']
@@ -201,6 +301,33 @@ def classify(client, image, objects):
     return labels
 
 
+def draw_readings(image, rows, size):
+    height,width = image.shape[:2]
+    reserved = [(r['x']-size,r['y']-size,r['x']+size,r['y']+size) for r in rows]
+    for i,row in enumerate(rows,1):
+        x,y = row['x'],row['y']
+        text = f'#{i}'
+        if row['diameterCm'] is not None:
+            cm = row['diameterCm']
+            prefix = '<' if cm==1 and row['grade']=='3' else '>' if cm==1.5 and row['grade']=='1' else ''
+            text += f"  {prefix}{cm:.3f} cm"
+        font = size/27
+        thick = max(1,size//12)
+        (tw,th),base = cv.getTextSize(text,0,font,thick)
+        w,h = tw+size,th+base+size//2
+        gap = size+7
+        options = []
+        for dx,dy in [(gap,-h//2),(-gap-w,-h//2),(-w//2,gap),(-w//2,-gap-h)]:
+            a,b = max(0,min(width-w,x+dx)),max(0,min(height-h,y+dy))
+            overlap = sum(max(0,min(a+w,r)-max(a,l))*max(0,min(b+h,d)-max(b,t))
+                          for l,t,r,d in reserved)
+            options.append((overlap,a,b))
+        _,a,b = min(options,key=lambda candidate:candidate[0])
+        reserved.append((a,b,a+w,b+h))
+        cv.rectangle(image,(a,b),(a+w,b+h),(46,65,23),-1)
+        cv.putText(image,text,(a+size//2,b+th+size//4),0,font,(255,255,255),thick,cv.LINE_AA)
+
+
 def annotate(image, objects, labels):
     rows = []
     size = max(12, round(max(image.shape[:2])*.014))
@@ -225,6 +352,7 @@ def annotate(image, objects, labels):
         (w,h),_ = cv.getTextSize(symbol,0,font,thick)
         cv.putText(image,symbol,(x-w//2,y+h//2),0,font,(255,255,255),thick,cv.LINE_AA)
         rows.append(dict(grade=mark,diameterCm=round(obj['cm'],3) if fresh else None,x=x,y=y))
+    draw_readings(image,rows,size)
     return rows
 
 
@@ -256,7 +384,7 @@ def grade_photo(payload, owner, task_id):
                 'service':'diagnosis','recordId':task_id,
                 'slots':{'images':payload['fileIds'],'result':[file['fileId']]}})
             refs.raise_for_status()
-            return dict(name='天冬等级辨别',resultImage=file['url'],resultFileId=file['fileId'],
+            return dict(name='天冬等级辨别',numbered=True,resultImage=file['url'],resultFileId=file['fileId'],
                         measurements=rows,pixelsPerCm=scale,
                         counts={g:sum(row['grade']==g for row in rows) for g in ['1','2','3','×']})
     except httpx.HTTPError as exc:
