@@ -60,7 +60,11 @@ def test_grade_photo_pipeline(monkeypatch):
         if path.endswith('input.jpg'):
             return httpx.Response(200,content=grading.jpeg(photo))
         if path.endswith('/chat/completions'):
-            return httpx.Response(200,json={'choices':[{'message':{'content':'{"labels":["fresh","other"]}'}}]})
+            import json
+            content = json.loads(request.content)['messages'][0]['content']
+            assert len(content)==3
+            labels = ['other'] if '独立复核' in content[0]['text'] else ['fresh','other']
+            return httpx.Response(200,json={'choices':[{'message':{'content':json.dumps({'labels':labels})}}]})
         if path.endswith('/images'):
             assert request.headers['X-Openid']=='owner'
             raw=request.content
@@ -78,3 +82,58 @@ def test_grade_photo_pipeline(monkeypatch):
     out=grading.grade_photo({'fileIds':['input']},'owner','task')
     assert saved and out['resultImage']=='marked'
     assert out['counts']=={'1':0,'2':1,'3':0,'×':1}
+
+
+def test_faint_rotated_ruler_and_missing_ticks():
+    from services.diagnosis.grading import ruler
+    def make(missing):
+        gray=np.full((500,600),162,np.uint8)
+        cv.rectangle(gray,(10,10),(580,480),30,3)
+        cv.line(gray,(150,150),(350,150),138,2)
+        for i in range(21):
+            if i not in missing:
+                cv.line(gray,(150+i*10,150),(150+i*10,150+(40 if i%5==0 else 24)),110,2)
+        return cv.warpAffine(gray,cv.getRotationMatrix2D((300,250),6,1),(600,500),borderValue=162)
+    for missing in [[],[2],[2,13]]:
+        assert ruler(make(missing))[0] == pytest.approx(100,abs=1)
+    for missing in [[0],[10],[3,4],[1,3,7]]:
+        with pytest.raises(AIError):
+            ruler(make(missing))
+
+
+@pytest.mark.parametrize('first,second,expected',[
+    ('other','other','other'),('other','fresh',None),('other','unsure',None),
+    ('unsure','fresh','fresh'),('unsure','other',None)])
+def test_review(monkeypatch,first,second,expected):
+    from services.diagnosis import grading
+    image=np.full((100,100,3),255,np.uint8)
+    def fake(client,overview,img,objects,review):
+        assert len(objects)==(1 if review else 2)
+        return [second] if review else ['fresh',first]
+    monkeypatch.setattr(grading,'predict',fake)
+    if expected:
+        assert grading.classify(None,image,[{},{}])==['fresh',expected]
+    else:
+        with pytest.raises(AIError) as err:
+            grading.classify(None,image,[{},{}])
+        assert err.value.code=='UNCLEAR'
+
+
+def test_detail_preserves_texture():
+    from services.diagnosis.grading import detail_sheet
+    image=np.full((1200,360,3),160,np.uint8)
+    obj={'box':(40,40,272,1118)}
+    sheet=detail_sheet(image,[obj],False)
+    assert sheet.shape[1]>=896 and sheet.shape[0]>240
+
+
+def test_ambiguous_scale_rejected():
+    from services.diagnosis.grading import ruler
+    gray = np.full((500,600),180,np.uint8)
+    for y,color in [(50,15),(300,155)]:
+        cv.line(gray,(100,y),(300,y),color,2)
+        for i in range(21):
+            cv.line(gray,(100+10*i,y),(100+10*i,y+(35 if i%5==0 else 20)),color,2)
+    with pytest.raises(AIError) as error:
+        ruler(gray)
+    assert error.value.code=='RULER'

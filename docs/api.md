@@ -52,3 +52,5 @@
 POST /tiandong/api/diagnoses/grade/tasks 使用 X-Openid 和 Idempotency-Key，fileIds 仅传一个已上传的 diagnosis 图片 ID。GET 同路径分页查本人辨别记录。GET /tiandong/api/diagnoses/{id} 查询状态，成功后返回 resultImage、measurements、counts，原图在 images。原病虫诊断列表排除分级任务。
 
 部署时先更新 diagnosis-worker 再更新 diagnosis-service，复用诊断任务表、文件服务、队列和视觉模型配置。照片需白底俯拍，同平面放一把 0 至 2 厘米的完整毫米尺（21 条刻度线），每根分开。以轮廓最大内切圆直径估计最粗处，非鲜样品由视觉模型判别。受透视、阴影、遮挡和模型误判影响，临界值需实测复核。
+
+分级复核策略：对多个对比度阈值校验刻度一致性。允许缺少最多两条不相邻的小刻度，必须保留五条半厘米主刻度。模型同时接收全景与编号特写，初判非鲜或不确定时独立复核，仅两次明确返回 other 才标 ×。结果冲突或仍不确定时提示重拍。确认样本的外观特征写入分类提示，不随程序保存或发送用户的历史照片。
