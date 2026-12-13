@@ -19,6 +19,7 @@ with engine.begin() as c:
         c.execute(text('CREATE USER IF NOT EXISTS '+user+"@'%' IDENTIFIED BY :p"),{'p':passwords[domain]})
         c.execute(text('ALTER USER '+user+"@'%' IDENTIFIED BY :p"),{'p':passwords[domain]})
         for table in tables:c.execute(text('GRANT SELECT,INSERT,UPDATE,DELETE ON tiandong.'+table+' TO '+user+"@'%'"))
+    c.execute(text("GRANT SELECT,INSERT ON tiandong.product_orders TO td_product@'%'"))
 with Session.begin() as db:
     if not db.get(RoleGuard,1):db.add(RoleGuard(id=1))
 client=Minio(os.environ['MINIO_ENDPOINT'],access_key=os.environ['MINIO_ACCESS_KEY'],secret_key=os.environ['MINIO_SECRET_KEY'],secure=False)

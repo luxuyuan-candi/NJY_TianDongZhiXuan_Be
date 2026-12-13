@@ -40,3 +40,9 @@
 状态 QUEUED/RUNNING/SUCCEEDED/FAILED。前端在处理中每 3 秒查详情，离开页面停止，查询失败退避至 10 秒。结果含 name/basis/advice/model/generatedAt，失败含 error/errorCode。超时/临时错误最多共执行 3 次；用户重新诊断产生新 id/sourceTaskId，不覆盖原记录。SUCCEEDED 仅表示 AI 调用完成，不表示病害已确诊。
 
 内部接口不设调用凭证：POST /internal/v1/users/ensure，GET /internal/v1/users/{openid}，POST /internal/v1/files/batch（最多 200）、/references。仅 ClusterIP 调用，公网 Ingress 不配置这些路径；Flannel 当前不强制执行 NetworkPolicy。每个服务内部 /openapi.json 提供机器可读定义，公网不暴露。
+
+## 我的订单
+
+- POST /tiandong/api/orders 携带 X-Openid 和 Idempotency-Key。items 包含 1 至 100 项，每项传 productId、specId、quantity（公斤）、price（元/公斤）。服务端复核上架状态、规格、起订量、库存及价格，逐行四舍五入到分再合计。订单线下处理，不扣库存。同一用户同一键重试返回原订单，变更请求内容返回 409。
+- GET /tiandong/api/orders 携带 X-Openid，按时间倒序返回当前身份的 items 和 hasMore。page 从 1 开始，pageSize 默认 10，最多 50。
+- 上线前执行 alembic upgrade head，授予 td_product 对 tiandong.product_orders 的 SELECT 和 INSERT 权限，更新商品服务及 /tiandong/api/orders 入口路由。

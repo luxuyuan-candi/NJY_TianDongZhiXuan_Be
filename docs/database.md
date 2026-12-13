@@ -8,7 +8,7 @@ MySQL 8.4，库 tiandong，utf8mb4/utf8mb4_bin。Alembic 0001 由一次性迁移
 | --- | --- |
 | auth / td_auth | 无业务表，通过用户服务 ensure，不直接读用户库表 |
 | user / td_user | users、user_role_guard、user_role_changes |
-| product / td_product | product_categories、products、product_specs |
+| product / td_product | product_categories、products、product_specs、product_orders |
 | purchase / td_purchase | purchase_intents、purchase_status_events、purchase_idempotency |
 | industry / td_industry | lands、articles、experts、customer_service_settings |
 | diagnosis / td_diagnosis | diagnosis_tasks、diagnosis_outbox、diagnosis_attempts |
@@ -33,6 +33,6 @@ products/product_categories/purchase_intents/lands/articles/experts/customer_ser
 
 ## 一致性
 
-出售状态/编辑和角色变更使用事务与行锁，version 防覆盖；禁止降级最后一位超级管理员。诊断任务与 outbox 同事务写入，Worker 通过租约、attempt 次数和 version 隔离过期执行结果；终态逻辑删除。角色、出售变更记录领域审计。购物车只有设备本地按 OpenID 分区的数据，不建购物车或订单表。
+出售状态/编辑和角色变更使用事务与行锁，version 防覆盖；禁止降级最后一位超级管理员。诊断任务与 outbox 同事务写入，Worker 通过租约、attempt 次数和 version 隔离过期执行结果；终态逻辑删除。角色、出售变更记录领域审计。购物车只有设备本地按 OpenID 分区的数据，不建购物车表。提交后，product_orders 按 owner 和 created_at 建索引。id 由用户和幂等键生成，body_hash 校验重试内容，snapshot 保存商品、规格、数量、单价、小计和总额。
 
 各领域业务写入与 file_references 不构成跨服务事务；暂时失败的引用同步仅记日志，当前不运行自动文件回收。MySQL 和 MinIO 单副本、本地 PV Retain，无自动备份或跨节点高可用；schema downgrade 不自动删除业务表。

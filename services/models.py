@@ -32,6 +32,15 @@ class Category(Record,Base):
     __table_args__=(UniqueConstraint('name'),)
 class Product(Record,Base):
     __tablename__='products'
+class ProductOrder(Base):
+    __tablename__ = 'product_orders'
+    __table_args__ = (Index('ix_orders_owner_created', 'owner', 'created_at'),)
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    owner: Mapped[str] = mapped_column(String(128))
+    body_hash: Mapped[str] = mapped_column(String(64))
+    snapshot: Mapped[dict] = mapped_column(JSON)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+
 class Spec(Base):
     __tablename__='product_specs'
     __table_args__=(UniqueConstraint('product_id','name'),)

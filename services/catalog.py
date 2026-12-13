@@ -147,6 +147,8 @@ async def sale_action(id,request,body,status,management=False):
 def build_catalog(domain):
     router=APIRouter()
     if domain=='product':
+        from services.product.orders import router as orders
+        router.include_router(orders)
         @router.post(P+'/products/batch-query')
         async def batch(body:dict=Body(...)):
             ids=body.get('ids',[]);require(isinstance(ids,list) and len(ids)<=100,'最多查询 100 个商品')

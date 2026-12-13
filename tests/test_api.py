@@ -81,3 +81,34 @@ def test_worker_retry_budget(monkeypatch):
         process.run(p['id'])
     assert len(calls)==3
     assert c.get('/tiandong/api/diagnoses/'+p['id'],headers=h()).json()['data']['status']=='FAILED'
+
+
+def test_order_snapshot_and_retry():
+    c = client('product')
+    path = '/tiandong/api/orders'
+    from services.models import Product, Spec
+    with Session.begin() as db:
+        db.add(Product(id='p', name='鲜天冬', status='上架'))
+        db.add(Spec(id='s', name='大果', product_id='p', price='2.01', minimum='0.5', stock='5'))
+    row = dict(productId='p', specId='s', quantity='0.50', price='2.01')
+    def submit(items, key='abc'):
+        return c.post(path, headers=h(**{'Idempotency-Key': key}), json={'items': items})
+    assert c.get(path).status_code == 400
+    assert submit([]).status_code == 422
+    assert submit([row, row]).status_code == 422
+    for change in [dict(price='1'), dict(quantity='6'), dict(quantity='0.4'), dict(specId='missing')]:
+        assert submit([row, dict(row, **change)] if 'specId' in change else [dict(row, **change)]).status_code == 409
+    assert c.get(path, headers=h()).json()['data']['items'] == []
+    order = submit([row]).json()['data']
+    assert order['total'] == '1.01'
+    assert submit([dict(row, quantity='1')]).status_code == 409
+    assert submit([row], 'second').status_code == 200
+    with Session.begin() as db:
+        db.get(Product, 'p').status = '下架'
+        db.get(Spec, 's').price = 5
+    assert submit([row], 'new').status_code == 409
+    assert submit([row]).json()['data'] == order
+    history = c.get(path, headers=h()).json()['data']['items']
+    assert len(history) == 2 and order in history
+    assert c.get(path+'?pageSize=1', headers=h()).json()['data']['hasMore']
+    assert not c.get(path, headers=h('other')).json()['data']['items']
