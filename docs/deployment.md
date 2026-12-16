@@ -1,6 +1,6 @@
-# 天冬智选部署记录
+# 天冬智选部署与运维（1.0.11）
 
-部署环境：2026-12-06，170.106.150.85，Kubernetes 1.30.12，节点 vm-0-14-ubuntu，namespace tiandong。应用镜像按 Git commit 标记，当前实际版本以 kubectl -n tiandong get deploy -o wide 和 ConfigMap APP_VERSION 为准。
+初始环境记录为 2026-12-06，170.106.150.85，Kubernetes 1.30.12，节点 vm-0-14-ubuntu，namespace tiandong。应用镜像按 Git commit 标记，当前实际版本以 kubectl -n tiandong get deploy -o wide 中的各容器镜像及 Pod imageID 为准。
 
 ## 访问地址
 
@@ -39,12 +39,15 @@ GitHub Actions 在 main/版本标签运行测试并发布 GHCR 镜像。部署�
 
 回滚业务镜像：各 Deployment kubectl rollout undo；Worker 使用 Recreate。迁移不自动回滚，不删除 PV/PVC，不通过重新初始化覆盖业务数据。
 
-## 验收
+## 1.0.11 更新与验收
 
-后端 pytest 6 项场景测试，前端 26 项测试及 19 路由/22 模板编译检查通过。公网 HTTPS、真实微信身份交换、公开图片读取、图片上传、AI 任务成功、角色保护、出售幂等与撤回、前端首页/我的/购物车/诊断结果均完成联调。示例插画诊断返回“不确定”，证明实际识图而非模拟结果。
+文档核对日期为 2026-12-16。前端 c0b4dab，后端代码基线 188ad83。各 Deployment 独立升级，不能用单一镜像标签代表全部服务。
 
-商品、土地、专家、资讯为可管理的初始示例；客服真实电话和微信待管理员在小程序中填写。小程序上传指开发版本，不等同于提交审核或发布上线。
+1. 核对 GHCR 镜像和实际更新组件，记录原镜像。订单要求 Alembic 0002 及 td_product 对 product_orders 的 SELECT、INSERT。保留已有业务数据与密钥。
+2. 分级首次接入时先更新 diagnosis-worker，再更新 diagnosis-service。仅估径或绘图算法变化时检查 Worker 镜像。确认队列、对象存储、模型配置、健康探针和滚动更新状态。
+3. 在隔离环境验证购物车提交、幂等重放、跨用户隔离、订单历史及详情。检查疾病和分级任务分流、横竖尺、失败重试、原图与标注图、逐根直径及临界值提示。
+4. 前端运行 node scripts/check.js 和 node --test tests/*.test.js，后端运行 python -m pytest -q。核对 23 条路由、四项统计和五个导航选中态。分别记录开发版上传、审核及正式上线状态。
 
 ## MinIO 网页管理入口（2026-12-06）
 
-控制台地址：https://www.njwjxy.cn:30443/tiandong-minio-console/ 。新增独立 ClusterIP Service tiandong-minio-console:9001 及 HTTPS Ingress，配置 MINIO_BROWSER_REDIRECT_URL 支持子路径；S3 文件公开读取入口保持原路径。管理员账号 tdzx-root，密码仅保存在本地私密配置和 Kubernetes Secret。已验证登录返回 204、会话建立成功、桶列表返回 public-assets、前端脚本加载 200。
+控制台地址：https://www.njwjxy.cn:30443/tiandong-minio-console/ 。新增独立 ClusterIP Service tiandong-minio-console:9001 及 HTTPS Ingress，配置 MINIO_BROWSER_REDIRECT_URL 支持子路径；S3 文件公开读取入口保持原路径。管理凭据仅保存在本地私密配置和 Kubernetes Secret。已验证登录返回 204、会话建立成功、桶列表返回 public-assets、前端脚本加载 200。

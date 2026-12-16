@@ -18,7 +18,7 @@ seed 只导入可编辑的示例商品、分类、土地、文章和专家图文
 
 前缀 /tiandong/api。微信 code 交给 /auth/login 换 OpenID；按已确认方案，后续请求使用 X-Openid 声明身份，不使用 Token 或登录会话。此方案不能防止 OpenID 冒用，角色与归属判断不等同于身份真实性验证。
 
-图片经 /files/images 上传，最多 10 MB，接受 JPG/JPEG/PNG/WebP，返回 fileId 和公开 URL。所有对象匿名读取，不开放匿名上传、删除或桶列表。
+图片经 /files/images 上传，最多 10 MiB，接受 JPG/JPEG/PNG/WebP，返回 fileId 和公开 URL。所有对象匿名读取，不开放匿名上传、删除或桶列表。
 
 诊断创建返回 202，使用 Idempotency-Key 防重复；MySQL 保存状态和 outbox，API 进程投递到 Redis，Worker 领取并调用支持图片输入的 AI。超时或临时错误最多重试 2 次；失败手动重试创建新任务；排队和识别中不可删除。API Key 配置错误返回明确失败，不伪造结果。
 
@@ -31,3 +31,13 @@ scripts/render_k8s.py 根据 IMAGE、NODE_NAME、DATA_ROOT 输出不含密钥的
 现有集群是 Flannel，NetworkPolicy 清单需配套策略执行能力才能强制生效；第一版不安装影响其他 namespace 的网络组件。内部接口未通过公网 Ingress 路由。MySQL 和 MinIO 不设置自动备份，持久化不等于备份。
 
 详细架构位于工作区“设计/设计文档/天冬智选后端架构设计文档.md”。部署结果与环境参数另见 docs/deployment.md。
+
+## 1.0.11 功能与文档
+
+首页、客服、智能辨别、购物车、我的构成五项导航。中央辨别按钮上浮并区分选中态。购物车提交选中项生成只读订单快照，支持历史与详情，线下处理。我的提供订单、出售、诊断、辨别四个统计入口。病虫智诊与鲜天冬分级共用异步任务系统，分别保存历史。分级按 2 厘米尺校准，返回标注图、等级数量和逐根直径，临界值建议实测。
+
+每次功能变更同步维护工作区“设计/设计文档/README.md”所列相关文档，并检查代码与文档一致性。
+
+[架构](docs/architecture.md) · [API](docs/api.md) · [数据库](docs/database.md) · [部署](docs/deployment.md)
+
+[设计文档索引与版本记录](docs/README.md)

@@ -1,0 +1,181 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1240" viewBox="0 0 1600 1240" role="img"><title>天冬智选 1.0.11 页面与流程</title><desc>五项导航，二十三条路由，购买、出售与识别流程</desc><g font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif">
+<rect x="0" y="0" width="1600" height="1240" rx="0" fill="#f1f6f2"/>
+<text x="54" y="78" fill="#183f35" font-size="38" font-weight="700" text-anchor="start">天冬智选　/　页面与流程</text>
+<text x="1546" y="73" fill="#416656" font-size="20" font-weight="500" text-anchor="end">1.0.11     ·     2026-12-16     /     23 条注册路由</text>
+<text x="54" y="125" fill="#507266" font-size="20" font-weight="400" text-anchor="start">按主要入口分组，跨栏目复用的页面只列一次。小字对应 pages 下的目录名。</text>
+<rect x="50" y="192" width="292" height="633" rx="18" fill="#ffffff"/>
+<rect x="50" y="192" width="292" height="68" rx="18" fill="#d6eade"/>
+<text x="196" y="235" fill="#16533d" font-size="26" font-weight="700" text-anchor="middle">首页</text>
+<g id="page-index">
+<text x="72" y="295" fill="#183f35" font-size="21" font-weight="600" text-anchor="start">首页</text>
+<text x="72" y="319" fill="#55776b" font-size="16" font-weight="400" text-anchor="start">index</text>
+</g>
+<g id="page-search">
+<text x="72" y="363" fill="#183f35" font-size="21" font-weight="600" text-anchor="start">综合搜索</text>
+<text x="72" y="387" fill="#55776b" font-size="16" font-weight="400" text-anchor="start">search</text>
+</g>
+<g id="page-catalog">
+<text x="72" y="431" fill="#183f35" font-size="21" font-weight="600" text-anchor="start">分类列表</text>
+<text x="72" y="455" fill="#55776b" font-size="16" font-weight="400" text-anchor="start">catalog</text>
+</g>
+<g id="page-detail">
+<text x="72" y="499" fill="#183f35" font-size="21" font-weight="600" text-anchor="start">内容详情</text>
+<text x="72" y="523" fill="#55776b" font-size="16" font-weight="400" text-anchor="start">detail</text>
+</g>
+<g id="page-video">
+<text x="72" y="567" fill="#183f35" font-size="21" font-weight="600" text-anchor="start">宣传视频</text>
+<text x="72" y="591" fill="#55776b" font-size="16" font-weight="400" text-anchor="start">video</text>
+</g>
+<g id="page-info">
+<text x="72" y="635" fill="#183f35" font-size="21" font-weight="600" text-anchor="start">关于天冬智选</text>
+<text x="72" y="659" fill="#55776b" font-size="16" font-weight="400" text-anchor="start">info</text>
+</g>
+<text x="72" y="713" fill="#537367" font-size="18" font-weight="400" text-anchor="start">商品、资讯、土地、专家</text>
+<text x="72" y="744" fill="#537367" font-size="18" font-weight="400" text-anchor="start">共用列表和详情页</text>
+<rect x="352" y="192" width="292" height="633" rx="18" fill="#ffffff"/>
+<rect x="352" y="192" width="292" height="68" rx="18" fill="#d6eade"/>
+<text x="498" y="235" fill="#16533d" font-size="26" font-weight="700" text-anchor="middle">客服</text>
+<g id="page-service">
+<text x="374" y="295" fill="#183f35" font-size="21" font-weight="600" text-anchor="start">公司客服</text>
+<text x="374" y="319" fill="#55776b" font-size="16" font-weight="400" text-anchor="start">service</text>
+</g>
+<text x="374" y="373" fill="#537367" font-size="18" font-weight="400" text-anchor="start">拨打电话 · 复制微信</text>
+<text x="374" y="404" fill="#537367" font-size="18" font-weight="400" text-anchor="start">查看服务时间与说明</text>
+<text x="374" y="466" fill="#537367" font-size="18" font-weight="400" text-anchor="start">商品详情内打开客服浮层</text>
+<text x="374" y="497" fill="#537367" font-size="18" font-weight="400" text-anchor="start">关闭后留在当前商品</text>
+<rect x="654" y="192" width="292" height="633" rx="18" fill="#ffffff"/>
+<rect x="654" y="192" width="292" height="68" rx="18" fill="#16533d"/>
+<text x="800" y="235" fill="white" font-size="26" font-weight="700" text-anchor="middle">智能辨别</text>
+<circle cx="800" cy="181" r="28" fill="#16533d"/><circle cx="800" cy="181" r="16" fill="none" stroke="#baf7ce" stroke-width="2"/><circle cx="800" cy="181" r="6" fill="#baf7ce"/>
+<g id="page-grade">
+<text x="676" y="295" fill="#183f35" font-size="21" font-weight="600" text-anchor="start">鲜天冬分级</text>
+<text x="676" y="319" fill="#55776b" font-size="16" font-weight="400" text-anchor="start">grade</text>
+</g>
+<g id="page-grade-history">
+<text x="676" y="363" fill="#183f35" font-size="21" font-weight="600" text-anchor="start">辨别记录</text>
+<text x="676" y="387" fill="#55776b" font-size="16" font-weight="400" text-anchor="start">grade-history</text>
+</g>
+<g id="page-result">
+<text x="676" y="431" fill="#183f35" font-size="21" font-weight="600" text-anchor="start">任务结果</text>
+<text x="676" y="455" fill="#55776b" font-size="16" font-weight="400" text-anchor="start">result</text>
+</g>
+<g id="page-diagnosis">
+<text x="676" y="499" fill="#183f35" font-size="21" font-weight="600" text-anchor="start">病虫智诊</text>
+<text x="676" y="523" fill="#55776b" font-size="16" font-weight="400" text-anchor="start">diagnosis</text>
+</g>
+<g id="page-history">
+<text x="676" y="567" fill="#183f35" font-size="21" font-weight="600" text-anchor="start">诊断记录</text>
+<text x="676" y="591" fill="#55776b" font-size="16" font-weight="400" text-anchor="start">history</text>
+</g>
+<text x="676" y="645" fill="#537367" font-size="18" font-weight="400" text-anchor="start">智诊从首页或我的进入</text>
+<text x="676" y="676" fill="#537367" font-size="18" font-weight="400" text-anchor="start">两类历史共用结果页</text>
+<text x="676" y="738" fill="#537367" font-size="18" font-weight="400" text-anchor="start">拍照或选图后异步处理</text>
+<rect x="956" y="192" width="292" height="633" rx="18" fill="#ffffff"/>
+<rect x="956" y="192" width="292" height="68" rx="18" fill="#d6eade"/>
+<text x="1102" y="235" fill="#16533d" font-size="26" font-weight="700" text-anchor="middle">购物车</text>
+<g id="page-cart">
+<text x="978" y="295" fill="#183f35" font-size="21" font-weight="600" text-anchor="start">购物车</text>
+<text x="978" y="319" fill="#55776b" font-size="16" font-weight="400" text-anchor="start">cart</text>
+</g>
+<g id="page-orders">
+<text x="978" y="363" fill="#183f35" font-size="21" font-weight="600" text-anchor="start">我的订单</text>
+<text x="978" y="387" fill="#55776b" font-size="16" font-weight="400" text-anchor="start">orders</text>
+</g>
+<g id="page-order-detail">
+<text x="978" y="431" fill="#183f35" font-size="21" font-weight="600" text-anchor="start">订单详情</text>
+<text x="978" y="455" fill="#55776b" font-size="16" font-weight="400" text-anchor="start">order-detail</text>
+</g>
+<text x="978" y="509" fill="#537367" font-size="18" font-weight="400" text-anchor="start">浮层可加减、删除和勾选</text>
+<text x="978" y="540" fill="#537367" font-size="18" font-weight="400" text-anchor="start">完整购物车中提交订单</text>
+<text x="978" y="602" fill="#537367" font-size="18" font-weight="400" text-anchor="start">从我的 → 订单查看历史</text>
+<text x="978" y="633" fill="#537367" font-size="18" font-weight="400" text-anchor="start">详情保留提交时的价格</text>
+<rect x="1258" y="192" width="292" height="633" rx="18" fill="#ffffff"/>
+<rect x="1258" y="192" width="292" height="68" rx="18" fill="#d6eade"/>
+<text x="1404" y="235" fill="#16533d" font-size="26" font-weight="700" text-anchor="middle">我的</text>
+<g id="page-profile">
+<text x="1280" y="295" fill="#183f35" font-size="21" font-weight="600" text-anchor="start">我的</text>
+<text x="1280" y="319" fill="#55776b" font-size="16" font-weight="400" text-anchor="start">profile</text>
+</g>
+<g id="page-account">
+<text x="1280" y="363" fill="#183f35" font-size="21" font-weight="600" text-anchor="start">个人资料</text>
+<text x="1280" y="387" fill="#55776b" font-size="16" font-weight="400" text-anchor="start">account</text>
+</g>
+<g id="page-sales">
+<text x="1280" y="431" fill="#183f35" font-size="21" font-weight="600" text-anchor="start">出售信息</text>
+<text x="1280" y="455" fill="#55776b" font-size="16" font-weight="400" text-anchor="start">sales</text>
+</g>
+<g id="page-sale-detail">
+<text x="1280" y="499" fill="#183f35" font-size="21" font-weight="600" text-anchor="start">出售详情</text>
+<text x="1280" y="523" fill="#55776b" font-size="16" font-weight="400" text-anchor="start">sale-detail</text>
+</g>
+<g id="page-editor">
+<text x="1280" y="567" fill="#183f35" font-size="21" font-weight="600" text-anchor="start">通用编辑</text>
+<text x="1280" y="591" fill="#55776b" font-size="16" font-weight="400" text-anchor="start">editor</text>
+</g>
+<g id="page-admin">
+<text x="1280" y="635" fill="#183f35" font-size="21" font-weight="600" text-anchor="start">管理列表</text>
+<text x="1520" y="635" fill="#94622b" font-size="16" font-weight="500" text-anchor="end">管理</text>
+<text x="1280" y="659" fill="#55776b" font-size="16" font-weight="400" text-anchor="start">admin</text>
+</g>
+<g id="page-users">
+<text x="1280" y="703" fill="#183f35" font-size="21" font-weight="600" text-anchor="start">人员管理</text>
+<text x="1520" y="703" fill="#94622b" font-size="16" font-weight="500" text-anchor="end">超管</text>
+<text x="1280" y="727" fill="#55776b" font-size="16" font-weight="400" text-anchor="start">users</text>
+</g>
+<g id="page-demo">
+<text x="1280" y="771" fill="#183f35" font-size="21" font-weight="600" text-anchor="start">演示设置</text>
+<text x="1520" y="771" fill="#94622b" font-size="16" font-weight="500" text-anchor="end">模拟</text>
+<text x="1280" y="795" fill="#55776b" font-size="16" font-weight="400" text-anchor="start">demo</text>
+</g>
+<text x="54" y="881" fill="#183f35" font-size="28" font-weight="700" text-anchor="start">典型路径</text>
+<text x="1545" y="879" fill="#416656" font-size="20" font-weight="500" text-anchor="end">我的统计　 /　 订单　·　出售　·　诊断　·　辨别</text>
+<rect x="50" y="910" width="108" height="62" rx="14" fill="#16533d"/>
+<text x="104" y="950" fill="white" font-size="22" font-weight="600" text-anchor="middle">购买</text>
+<rect x="178" y="910" width="250" height="62" rx="12" fill="#ffffff"/>
+<text x="303" y="949" fill="#183f35" font-size="20" font-weight="400" text-anchor="middle">商品详情</text>
+<text x="443" y="948" fill="#447a5d" font-size="23" font-weight="500" text-anchor="middle">→</text>
+<rect x="458" y="910" width="250" height="62" rx="12" fill="#ffffff"/>
+<text x="583" y="949" fill="#183f35" font-size="20" font-weight="400" text-anchor="middle">选规格与数量</text>
+<text x="723" y="948" fill="#447a5d" font-size="23" font-weight="500" text-anchor="middle">→</text>
+<rect x="738" y="910" width="250" height="62" rx="12" fill="#ffffff"/>
+<text x="863" y="949" fill="#183f35" font-size="20" font-weight="400" text-anchor="middle">购物车确认</text>
+<text x="1003" y="948" fill="#447a5d" font-size="23" font-weight="500" text-anchor="middle">→</text>
+<rect x="1018" y="910" width="250" height="62" rx="12" fill="#ffffff"/>
+<text x="1143" y="949" fill="#183f35" font-size="20" font-weight="400" text-anchor="middle">提交订单</text>
+<text x="1283" y="948" fill="#447a5d" font-size="23" font-weight="500" text-anchor="middle">→</text>
+<rect x="1298" y="910" width="250" height="62" rx="12" fill="#ffffff"/>
+<text x="1423" y="949" fill="#183f35" font-size="20" font-weight="400" text-anchor="middle">查看订单详情</text>
+<rect x="50" y="990" width="108" height="62" rx="14" fill="#16533d"/>
+<text x="104" y="1030" fill="white" font-size="22" font-weight="600" text-anchor="middle">出售</text>
+<rect x="178" y="990" width="250" height="62" rx="12" fill="#ffffff"/>
+<text x="303" y="1029" fill="#183f35" font-size="20" font-weight="400" text-anchor="middle">出售信息</text>
+<text x="443" y="1028" fill="#447a5d" font-size="23" font-weight="500" text-anchor="middle">→</text>
+<rect x="458" y="990" width="250" height="62" rx="12" fill="#ffffff"/>
+<text x="583" y="1029" fill="#183f35" font-size="20" font-weight="400" text-anchor="middle">填写供货表单</text>
+<text x="723" y="1028" fill="#447a5d" font-size="23" font-weight="500" text-anchor="middle">→</text>
+<rect x="738" y="990" width="250" height="62" rx="12" fill="#ffffff"/>
+<text x="863" y="1029" fill="#183f35" font-size="20" font-weight="400" text-anchor="middle">待联系</text>
+<text x="1003" y="1028" fill="#447a5d" font-size="23" font-weight="500" text-anchor="middle">→</text>
+<rect x="1018" y="990" width="250" height="62" rx="12" fill="#ffffff"/>
+<text x="1143" y="1029" fill="#183f35" font-size="20" font-weight="400" text-anchor="middle">公司跟进</text>
+<text x="1283" y="1028" fill="#447a5d" font-size="23" font-weight="500" text-anchor="middle">→</text>
+<rect x="1298" y="990" width="250" height="62" rx="12" fill="#ffffff"/>
+<text x="1423" y="1029" fill="#183f35" font-size="20" font-weight="400" text-anchor="middle">线下洽谈与完成</text>
+<rect x="50" y="1070" width="108" height="62" rx="14" fill="#16533d"/>
+<text x="104" y="1110" fill="white" font-size="22" font-weight="600" text-anchor="middle">辨别</text>
+<rect x="178" y="1070" width="250" height="62" rx="12" fill="#ffffff"/>
+<text x="303" y="1109" fill="#183f35" font-size="20" font-weight="400" text-anchor="middle">单张白底照片</text>
+<text x="443" y="1108" fill="#447a5d" font-size="23" font-weight="500" text-anchor="middle">→</text>
+<rect x="458" y="1070" width="250" height="62" rx="12" fill="#ffffff"/>
+<text x="583" y="1109" fill="#183f35" font-size="20" font-weight="400" text-anchor="middle">校准刻度与估径</text>
+<text x="723" y="1108" fill="#447a5d" font-size="23" font-weight="500" text-anchor="middle">→</text>
+<rect x="738" y="1070" width="250" height="62" rx="12" fill="#ffffff"/>
+<text x="863" y="1109" fill="#183f35" font-size="20" font-weight="400" text-anchor="middle">鲜品分类复核</text>
+<text x="1003" y="1108" fill="#447a5d" font-size="23" font-weight="500" text-anchor="middle">→</text>
+<rect x="1018" y="1070" width="250" height="62" rx="12" fill="#ffffff"/>
+<text x="1143" y="1109" fill="#183f35" font-size="20" font-weight="400" text-anchor="middle">标注等级与直径</text>
+<text x="1283" y="1108" fill="#447a5d" font-size="23" font-weight="500" text-anchor="middle">→</text>
+<rect x="1298" y="1070" width="250" height="62" rx="12" fill="#ffffff"/>
+<text x="1423" y="1109" fill="#183f35" font-size="20" font-weight="400" text-anchor="middle">查看辨别记录</text>
+<text x="54" y="1192" fill="#416656" font-size="19" font-weight="400" text-anchor="start">管理工作台仅对管理员及超级管理员可见。人员管理限超级管理员。演示设置仅在模拟环境启用。</text>
+</g></svg>

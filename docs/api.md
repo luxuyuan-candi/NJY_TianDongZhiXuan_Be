@@ -1,6 +1,11 @@
-# 天冬智选 API
+# 天冬智选API接口设计文档
+
+1.0.11 · 2026-12-16 · 前端 c0b4dab · 后端 188ad83
+
 
 基础地址：https://www.njwjxy.cn:30443/tiandong/api。JSON 请求；需要身份的请求携带 X-Openid（直接声明，无 Token）。成功格式 {data, requestId}，失败 {error:{code,message,fields?},requestId}，响应头 X-Request-Id。公开列表支持 page/pageSize/q，默认 20、最大 100，返回 {items,page,pageSize,total}。时间为 UTC ISO8601，金额和公斤数量为两位小数字符串。
+
+以下业务路径均相对基础地址。内部路径直接相对服务根地址。
 
 ## 接口
 
@@ -22,7 +27,7 @@
 | POST /diagnoses/{id}/retry | 仅失败任务，带 Idempotency-Key，新建任务引用原图，返回 202 |
 | DELETE /diagnoses/{id} | 本人终态任务逻辑删除，处理中返回 409 |
 
-创建通常返回 201，重复幂等提交返回原结果；冲突 409，权限不足 403，不存在 404，字段校验 422，上传过大 413，不支持图片 415，依赖不可用 503。id 为服务端字符串，更新必须带当前 version，过期返回 VERSION_CONFLICT。
+创建通常返回 201，重复幂等提交返回原结果；冲突 409，权限不足 403，不存在 404，字段校验 422，上传过大 413，不支持图片 415，依赖不可用 503。id 为服务端字符串，通用资源编辑及出售状态操作必须带当前 version，个人资料、角色及客服配置不要求此字段，过期返回 VERSION_CONFLICT。
 
 ## 业务字段
 
@@ -43,14 +48,109 @@
 
 ## 我的订单
 
-- POST /tiandong/api/orders 携带 X-Openid 和 Idempotency-Key。items 包含 1 至 100 项，每项传 productId、specId、quantity（公斤）、price（元/公斤）。服务端复核上架状态、规格、起订量、库存及价格，逐行四舍五入到分再合计。订单线下处理，不扣库存。同一用户同一键重试返回原订单，变更请求内容返回 409。
-- GET /tiandong/api/orders 携带 X-Openid，按时间倒序返回当前身份的 items 和 hasMore。page 从 1 开始，pageSize 默认 10，最多 50。
+- POST /orders 携带 X-Openid 和 Idempotency-Key。items 包含 1 至 100 项，每项传 productId、specId、quantity（公斤）、price（元/公斤）。服务端复核上架状态、规格、起订量、库存及价格，逐行四舍五入到分再合计。订单线下处理，不扣库存。同一用户同一键重试返回原订单，变更请求内容返回 409。
+- GET /orders 携带 X-Openid，按时间倒序返回当前身份的 items 和 hasMore。page 从 1 开始，pageSize 默认 10，最多 50。
 - 上线前执行 alembic upgrade head，授予 td_product 对 tiandong.product_orders 的 SELECT 和 INSERT 权限，更新商品服务及 /tiandong/api/orders 入口路由。
 
 ## 鲜天冬智能辨别
 
-POST /tiandong/api/diagnoses/grade/tasks 使用 X-Openid 和 Idempotency-Key，fileIds 仅传一个已上传的 diagnosis 图片 ID。GET 同路径分页查本人辨别记录。GET /tiandong/api/diagnoses/{id} 查询状态，成功后返回 resultImage、measurements、counts，原图在 images。原病虫诊断列表排除分级任务。
+POST /diagnoses/grade/tasks 使用 X-Openid 和 Idempotency-Key，fileIds 仅传一个已上传的 diagnosis 图片 ID。新任务返回 202，data 包含 id、kind、status、attempts、nextRetryAt 及原图信息。GET 同路径分页查本人辨别记录。GET /diagnoses/{id} 查询状态，成功后返回 resultImage、measurements、counts，原图在 images。原病虫诊断列表排除分级任务。
 
 部署时先更新 diagnosis-worker 再更新 diagnosis-service，复用诊断任务表、文件服务、队列和视觉模型配置。照片需白底俯拍，同平面放一把 0 至 2 厘米的完整毫米尺（21 条刻度线），每根分开。以轮廓最大内切圆直径估计最粗处，非鲜样品由视觉模型判别。受透视、阴影、遮挡和模型误判影响，临界值需实测复核。
 
 分级复核策略：对多个对比度阈值校验刻度一致性。允许缺少最多两条不相邻的小刻度，必须保留五条半厘米主刻度。模型同时接收全景与编号特写，初判非鲜或不确定时独立复核，仅两次明确返回 other 才标 ×。结果冲突或仍不确定时提示重拍。确认样本的外观特征写入分类提示，不随程序保存或发送用户的历史照片。
+
+## 客户端与服务端约定
+
+| 场景 | 契约 |
+| --- | --- |
+| 综合搜索 | 客户端合并商品、资讯、土地和专家的公开分页结果，再按标签及关键字筛选 |
+| 购物车 | 设备本地保存，按最多 100 个商品 ID 分批查询有效性。同规格先合并，无云购物车接口 |
+| 提交订单 | Idempotency-Key 去除首尾空白后 1–100 字符。重复规格拒绝。CART_CHANGED 要求刷新购物车，IDEMPOTENCY_CONFLICT 要求重新确认 |
+| 订单详情 | 复用列表条目，缺失时按页查找对应 id，无 GET /orders/{id} |
+| 个人统计 | 订单按 pageSize=50 累加到 hasMore 为假，有 total 时可直接取值。出售、诊断、辨别各查第 1 页、pageSize=1 取 total |
+| 历史记录 | GET /diagnoses 默认返回病虫任务，含旧记录。辨别用 /diagnoses/grade/tasks。两者默认每页 20、最大 100，排除软删除，详情、失败重试和终态删除共用 |
+| 任务错误 | RULER 检查尺子，LAYOUT 分开样品，UNCLEAR 均匀布光重拍，AI_NOT_CONFIGURED 联系管理员。任务失败查 status、errorCode、error，区别于 HTTP 请求失败 |
+
+### 订单报文示例
+
+POST /orders 请求体，示例 ID 仅用于说明。
+
+```json
+{"items":[{"productId":"p1","specId":"s1","quantity":"2.50","price":"12.50"}]}
+```
+
+响应的 data 与历史 items 中单个对象结构一致。
+
+```json
+{
+  "id":"0123456789ABCDEF01234567","createdAt":"2026-12-16T02:00:00.000Z",
+  "status":"已提交","total":"31.25",
+  "items":[{"productId":"p1","specId":"s1","name":"鲜天冬","specName":"精选","quantity":"2.50","price":"12.50","amount":"31.25"}]
+}
+```
+
+### 辨别成功数据节选
+
+```json
+{
+  "kind":"grade","status":"SUCCEEDED","numbered":true,
+  "images":["https://example.org/source.jpg"],"resultImage":"https://example.org/result.jpg",
+  "resultFileId":"result-1","pixelsPerCm":100,
+  "measurements":[{"grade":"2","diameterCm":1.25,"x":120,"y":240},{"grade":"×","diameterCm":null,"x":310,"y":320}],
+  "counts":{"1":0,"2":1,"3":0,"×":1}
+}
+```
+
+measurements 数组下标加一对应新标注图编号。坐标单位为处理图像像素，原点在左上。grade 为字符串，diameterCm 是数值或 null。以服务端 grade 为准，不能从已舍入直径反推等级。旧结果缺少 numbered 时不假设图片已有编号。
+
+## 路由核对表
+
+从七个 FastAPI 应用的 OpenAPI 提取。每个服务另有 GET /health/live 和 GET /health/ready，内部访问。下表省略业务前缀 /tiandong/api，保留内部完整路径。
+
+| 服务 | 方法 | 路径 |
+| --- | --- | --- |
+| auth | POST | `/auth/login` |
+| user | POST | `/internal/v1/users/ensure` |
+| user | GET | `/internal/v1/users/{openid}` |
+| user | GET, PATCH | `/users/me` |
+| user | GET | `/admin/users` |
+| user | PATCH | `/admin/users/{openid}/role` |
+| product | POST, GET | `/orders` |
+| product | POST | `/products/batch-query` |
+| product | GET | `/categories` |
+| product | GET | `/categories/{id}` |
+| product | POST, GET | `/admin/categories` |
+| product | PATCH, GET | `/admin/categories/{id}` |
+| product | GET | `/products` |
+| product | GET | `/products/{id}` |
+| product | POST, GET | `/admin/products` |
+| product | PATCH, GET | `/admin/products/{id}` |
+| purchase | POST | `/purchases/{id}/withdraw` |
+| purchase | POST | `/purchases/{id}/resubmit` |
+| purchase | PATCH | `/admin/purchases/{id}/status` |
+| purchase | GET, POST | `/purchases` |
+| purchase | GET, PATCH | `/purchases/{id}` |
+| purchase | GET | `/admin/purchases` |
+| purchase | GET | `/admin/purchases/{id}` |
+| industry | GET | `/customer-service` |
+| industry | PATCH | `/admin/customer-service` |
+| industry | GET | `/lands` |
+| industry | GET | `/lands/{id}` |
+| industry | POST, GET | `/admin/lands` |
+| industry | PATCH, GET | `/admin/lands/{id}` |
+| industry | GET | `/articles` |
+| industry | GET | `/articles/{id}` |
+| industry | POST, GET | `/admin/articles` |
+| industry | PATCH, GET | `/admin/articles/{id}` |
+| industry | GET | `/experts` |
+| industry | GET | `/experts/{id}` |
+| industry | POST, GET | `/admin/experts` |
+| industry | PATCH, GET | `/admin/experts/{id}` |
+| diagnosis | POST, GET | `/diagnoses/grade/tasks` |
+| diagnosis | POST, GET | `/diagnoses` |
+| diagnosis | GET, DELETE | `/diagnoses/{id}` |
+| diagnosis | POST | `/diagnoses/{id}/retry` |
+| file | POST | `/files/images` |
+| file | POST | `/internal/v1/files/batch` |
+| file | POST | `/internal/v1/files/references` |

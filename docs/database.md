@@ -1,6 +1,9 @@
-# 天冬智选数据库实现
+# 天冬智选数据库设计文档
 
-MySQL 8.4，库 tiandong，utf8mb4/utf8mb4_bin。Alembic 0001 由一次性迁移 Job 执行，API/Worker 不在启动时改表；唯一迁移版本表 alembic_version 归初始化账号管理。实际模型以 services/models.py、common/db.py 为准。
+1.0.11 · 2026-12-16 · 前端 c0b4dab · 后端 188ad83
+
+
+MySQL 8.4，库 tiandong，utf8mb4/utf8mb4_bin。Alembic 0001 → 0002（新增 product_orders） 由一次性迁移 Job 执行，API/Worker 不在启动时改表；唯一迁移版本表 alembic_version 归初始化账号管理。实际模型以 services/models.py、common/db.py 为准。
 
 ## 服务与表
 
@@ -14,7 +17,7 @@ MySQL 8.4，库 tiandong，utf8mb4/utf8mb4_bin。Alembic 0001 由一次性迁移
 | diagnosis / td_diagnosis | diagnosis_tasks、diagnosis_outbox、diagnosis_attempts |
 | file / td_file | files、file_references |
 
-每个领域账号仅对自身表 SELECT/INSERT/UPDATE/DELETE；API 不使用 root、不跨服务查表。跨领域 OpenID/fileId 是逻辑引用，不建立跨领域外键。
+scripts/bootstrap.py 对各领域自身基础表授予 SELECT/INSERT/UPDATE/DELETE，product_orders 单独只授予 td_product SELECT/INSERT；API 不使用 root、不跨服务查表。跨领域 OpenID/fileId 是逻辑引用，不建立跨领域外键。
 
 ## 字段
 
@@ -29,10 +32,309 @@ products/product_categories/purchase_intents/lands/articles/experts/customer_ser
 - diagnosis_outbox：id/task_id/available_at/sent_at/lease_until，task_id、available_at 索引；与任务在同一事务创建，租约防并发投递，允许消息重复但 Worker 幂等。
 - diagnosis_attempts：id/task_id/number/detail JSON/created_at；detail 保存 RUNNING/SUCCEEDED/FAILED、错误代码与耗时，不保存密钥或图片二进制。
 
-除用户/守卫外主键默认服务端 UUID 字符串；种子资料使用 seed-* 等稳定标识，初始化幂等，不覆盖已编辑内容。业务 payload 受各类型白名单和字段校验，不接受任意身份/角色字段。
+用户、守卫、订单、固定配置和种子记录采用专用标识，其他记录通常使用服务端生成的 ID；种子资料使用 seed-* 等稳定标识，初始化幂等，不覆盖已编辑内容。业务 payload 受各类型白名单和字段校验，不接受任意身份/角色字段。
 
 ## 一致性
 
 出售状态/编辑和角色变更使用事务与行锁，version 防覆盖；禁止降级最后一位超级管理员。诊断任务与 outbox 同事务写入，Worker 通过租约、attempt 次数和 version 隔离过期执行结果；终态逻辑删除。角色、出售变更记录领域审计。购物车只有设备本地按 OpenID 分区的数据，不建购物车表。提交后，product_orders 按 owner 和 created_at 建索引。id 由用户和幂等键生成，body_hash 校验重试内容，snapshot 保存商品、规格、数量、单价、小计和总额。
 
 各领域业务写入与 file_references 不构成跨服务事务；暂时失败的引用同步仅记日志，当前不运行自动文件回收。MySQL 和 MinIO 单副本、本地 PV Retain，无自动备份或跨节点高可用；schema downgrade 不自动删除业务表。
+
+## 订单、辨别与个人统计
+
+- product_orders.id 取 digest([owner, key]) 前 24 个字符转大写。body_hash 对请求 items 求摘要，顺序参与比较。重复键并发插入冲突时读取已提交行并比对摘要。snapshot 含 status、items、total。明细保存 productId、specId、name、specName、quantity、price、amount，不回查当前规格计算历史金额。
+- diagnosis_tasks.payload.kind 取 diagnosis 或 grade，旧数据缺少 kind 时归入病虫任务。初次 scope 分别为 create 和 grade，手动重试用 retry:<原任务ID>，sourceTaskId 指向原任务。deleted_at 非空的记录从列表和详情排除。
+- 辨别结果在 payload 展开保存 resultImage、resultFileId、numbered、pixelsPerCm、counts、measurements。每项记录 grade、diameterCm、x、y，非鲜样品的直径为 JSON null。旧记录无需回填。文件本体在 MinIO。
+- 个人统计复用订单分页和出售、病虫、分级列表总数。无统计表、购物车表、单独的分级任务表或订单明细表。角色变更和收购状态变更各自有事件记录。
+
+## 物理字段字典
+
+以下 19 张业务表按 SQLAlchemy 元数据以 MySQL 方言展开。PK 为主键，NULL 为可空，其他列必填。列出主键之外的索引与唯一约束。迁移管理表 alembic_version 另计。
+
+### users
+
+| 列名 | MySQL 类型 | 约束 |
+| --- | --- | --- |
+| id | VARCHAR(128) | PK |
+| name | VARCHAR(100) | NOT NULL |
+| phone | VARCHAR(32) | NOT NULL |
+| avatar | TEXT | NOT NULL |
+| role | VARCHAR(20) | NOT NULL |
+| version | INTEGER | NOT NULL |
+| created_at | DATETIME | NOT NULL |
+
+### user_role_guard
+
+| 列名 | MySQL 类型 | 约束 |
+| --- | --- | --- |
+| id | INTEGER | PK |
+| version | INTEGER | NOT NULL |
+
+### user_role_changes
+
+| 列名 | MySQL 类型 | 约束 |
+| --- | --- | --- |
+| id | VARCHAR(64) | PK |
+| actor | VARCHAR(128) | NOT NULL |
+| target | VARCHAR(128) | NOT NULL |
+| before_role | VARCHAR(20) | NOT NULL |
+| after_role | VARCHAR(20) | NOT NULL |
+| created_at | DATETIME | NOT NULL |
+
+### product_categories
+
+| 列名 | MySQL 类型 | 约束 |
+| --- | --- | --- |
+| id | VARCHAR(128) | PK |
+| name | VARCHAR(200) | NOT NULL |
+| status | VARCHAR(32) | NOT NULL |
+| owner | VARCHAR(128) | NOT NULL |
+| payload | JSON | NOT NULL |
+| version | INTEGER | NOT NULL |
+| created_at | DATETIME | NOT NULL |
+| updated_at | DATETIME | NOT NULL |
+
+索引（created_at）
+
+唯一约束（name）
+
+索引（owner）
+
+### products
+
+| 列名 | MySQL 类型 | 约束 |
+| --- | --- | --- |
+| id | VARCHAR(128) | PK |
+| name | VARCHAR(200) | NOT NULL |
+| status | VARCHAR(32) | NOT NULL |
+| owner | VARCHAR(128) | NOT NULL |
+| payload | JSON | NOT NULL |
+| version | INTEGER | NOT NULL |
+| created_at | DATETIME | NOT NULL |
+| updated_at | DATETIME | NOT NULL |
+
+索引（created_at）
+
+索引（owner）
+
+### product_orders
+
+| 列名 | MySQL 类型 | 约束 |
+| --- | --- | --- |
+| id | VARCHAR(64) | PK |
+| owner | VARCHAR(128) | NOT NULL |
+| body_hash | VARCHAR(64) | NOT NULL |
+| snapshot | JSON | NOT NULL |
+| created_at | DATETIME | NOT NULL |
+
+索引（owner, created_at）
+
+### product_specs
+
+| 列名 | MySQL 类型 | 约束 |
+| --- | --- | --- |
+| id | VARCHAR(64) | PK |
+| product_id | VARCHAR(128) | NOT NULL |
+| name | VARCHAR(100) | NOT NULL |
+| price | NUMERIC(14, 2) | NOT NULL |
+| minimum | NUMERIC(14, 2) | NOT NULL |
+| stock | NUMERIC(14, 2) | NOT NULL |
+
+唯一约束（product_id, name）
+
+索引（product_id）
+
+### purchase_intents
+
+| 列名 | MySQL 类型 | 约束 |
+| --- | --- | --- |
+| id | VARCHAR(128) | PK |
+| name | VARCHAR(200) | NOT NULL |
+| status | VARCHAR(32) | NOT NULL |
+| owner | VARCHAR(128) | NOT NULL |
+| payload | JSON | NOT NULL |
+| version | INTEGER | NOT NULL |
+| created_at | DATETIME | NOT NULL |
+| updated_at | DATETIME | NOT NULL |
+
+索引（created_at）
+
+索引（owner）
+
+### purchase_status_events
+
+| 列名 | MySQL 类型 | 约束 |
+| --- | --- | --- |
+| id | VARCHAR(64) | PK |
+| purchase_id | VARCHAR(128) | NOT NULL |
+| actor | VARCHAR(128) | NOT NULL |
+| previous | VARCHAR(32) | NOT NULL |
+| status | VARCHAR(32) | NOT NULL |
+| created_at | DATETIME | NOT NULL |
+
+索引（purchase_id）
+
+### lands
+
+| 列名 | MySQL 类型 | 约束 |
+| --- | --- | --- |
+| id | VARCHAR(128) | PK |
+| name | VARCHAR(200) | NOT NULL |
+| status | VARCHAR(32) | NOT NULL |
+| owner | VARCHAR(128) | NOT NULL |
+| payload | JSON | NOT NULL |
+| version | INTEGER | NOT NULL |
+| created_at | DATETIME | NOT NULL |
+| updated_at | DATETIME | NOT NULL |
+
+索引（created_at）
+
+索引（owner）
+
+### articles
+
+| 列名 | MySQL 类型 | 约束 |
+| --- | --- | --- |
+| id | VARCHAR(128) | PK |
+| name | VARCHAR(200) | NOT NULL |
+| status | VARCHAR(32) | NOT NULL |
+| owner | VARCHAR(128) | NOT NULL |
+| payload | JSON | NOT NULL |
+| version | INTEGER | NOT NULL |
+| created_at | DATETIME | NOT NULL |
+| updated_at | DATETIME | NOT NULL |
+
+索引（created_at）
+
+索引（owner）
+
+### experts
+
+| 列名 | MySQL 类型 | 约束 |
+| --- | --- | --- |
+| id | VARCHAR(128) | PK |
+| name | VARCHAR(200) | NOT NULL |
+| status | VARCHAR(32) | NOT NULL |
+| owner | VARCHAR(128) | NOT NULL |
+| payload | JSON | NOT NULL |
+| version | INTEGER | NOT NULL |
+| created_at | DATETIME | NOT NULL |
+| updated_at | DATETIME | NOT NULL |
+
+索引（created_at）
+
+索引（owner）
+
+### customer_service_settings
+
+| 列名 | MySQL 类型 | 约束 |
+| --- | --- | --- |
+| id | VARCHAR(128) | PK |
+| name | VARCHAR(200) | NOT NULL |
+| status | VARCHAR(32) | NOT NULL |
+| owner | VARCHAR(128) | NOT NULL |
+| payload | JSON | NOT NULL |
+| version | INTEGER | NOT NULL |
+| created_at | DATETIME | NOT NULL |
+| updated_at | DATETIME | NOT NULL |
+
+索引（created_at）
+
+索引（owner）
+
+### files
+
+| 列名 | MySQL 类型 | 约束 |
+| --- | --- | --- |
+| id | VARCHAR(64) | PK |
+| owner | VARCHAR(128) | NOT NULL |
+| object_key | VARCHAR(512) | NOT NULL |
+| mime | VARCHAR(64) | NOT NULL |
+| size | INTEGER | NOT NULL |
+| width | INTEGER | NOT NULL |
+| height | INTEGER | NOT NULL |
+| created_at | DATETIME | NOT NULL |
+
+唯一约束（object_key）
+
+索引（owner）
+
+### file_references
+
+| 列名 | MySQL 类型 | 约束 |
+| --- | --- | --- |
+| id | VARCHAR(64) | PK |
+| file_id | VARCHAR(64) | NOT NULL |
+| service | VARCHAR(40) | NOT NULL |
+| record_id | VARCHAR(128) | NOT NULL |
+| slot | VARCHAR(40) | NOT NULL |
+
+唯一约束（file_id, service, record_id, slot）
+
+索引（file_id）
+
+### diagnosis_tasks
+
+| 列名 | MySQL 类型 | 约束 |
+| --- | --- | --- |
+| scope | VARCHAR(180) | NOT NULL |
+| idem_key | VARCHAR(100) | NOT NULL |
+| body_hash | VARCHAR(64) | NOT NULL |
+| attempts | INTEGER | NOT NULL |
+| lease_until | DATETIME | NULL |
+| next_retry_at | DATETIME | NULL |
+| deleted_at | DATETIME | NULL |
+| id | VARCHAR(128) | PK |
+| name | VARCHAR(200) | NOT NULL |
+| status | VARCHAR(32) | NOT NULL |
+| owner | VARCHAR(128) | NOT NULL |
+| payload | JSON | NOT NULL |
+| version | INTEGER | NOT NULL |
+| created_at | DATETIME | NOT NULL |
+| updated_at | DATETIME | NOT NULL |
+
+索引（created_at）
+
+唯一约束（owner, scope, idem_key）
+
+索引（owner）
+
+索引（status, lease_until）
+
+### diagnosis_outbox
+
+| 列名 | MySQL 类型 | 约束 |
+| --- | --- | --- |
+| id | VARCHAR(64) | PK |
+| task_id | VARCHAR(128) | NOT NULL |
+| available_at | DATETIME | NOT NULL |
+| sent_at | DATETIME | NULL |
+| lease_until | DATETIME | NULL |
+
+索引（available_at）
+
+索引（task_id）
+
+### diagnosis_attempts
+
+| 列名 | MySQL 类型 | 约束 |
+| --- | --- | --- |
+| id | VARCHAR(64) | PK |
+| task_id | VARCHAR(128) | NOT NULL |
+| number | INTEGER | NOT NULL |
+| detail | JSON | NOT NULL |
+| created_at | DATETIME | NOT NULL |
+
+索引（task_id）
+
+### purchase_idempotency
+
+| 列名 | MySQL 类型 | 约束 |
+| --- | --- | --- |
+| id | VARCHAR(64) | PK |
+| owner | VARCHAR(128) | NOT NULL |
+| idem_key | VARCHAR(100) | NOT NULL |
+| body_hash | VARCHAR(64) | NOT NULL |
+| record_id | VARCHAR(128) | NOT NULL |
+
+唯一约束（owner, idem_key）
