@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1240" viewBox="0 0 1600 1240" role="img"><title>天冬智选 1.0.11 页面与流程</title><desc>五项导航，二十三条路由，购买、出售与识别流程</desc><g font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1240" viewBox="0 0 1600 1240" role="img"><title>天冬智选 1.0.12 页面与流程</title><desc>五项导航，二十三条路由，购买、出售与识别流程</desc><g font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif">
 <rect x="0" y="0" width="1600" height="1240" rx="0" fill="#f1f6f2"/>
 <text x="54" y="78" fill="#183f35" font-size="38" font-weight="700" text-anchor="start">天冬智选　/　页面与流程</text>
-<text x="1546" y="73" fill="#416656" font-size="20" font-weight="500" text-anchor="end">1.0.11     ·     2026-12-16     /     23 条注册路由</text>
+<text x="1546" y="73" fill="#416656" font-size="20" font-weight="500" text-anchor="end">1.0.12     ·     2026-12-17     /     23 条注册路由</text>
 <text x="54" y="125" fill="#507266" font-size="20" font-weight="400" text-anchor="start">按主要入口分组，跨栏目复用的页面只列一次。小字对应 pages 下的目录名。</text>
 <rect x="50" y="192" width="292" height="633" rx="18" fill="#ffffff"/>
 <rect x="50" y="192" width="292" height="68" rx="18" fill="#d6eade"/>
@@ -69,7 +69,7 @@
 </g>
 <text x="676" y="645" fill="#537367" font-size="18" font-weight="400" text-anchor="start">智诊从首页或我的进入</text>
 <text x="676" y="676" fill="#537367" font-size="18" font-weight="400" text-anchor="start">两类历史共用结果页</text>
-<text x="676" y="738" fill="#537367" font-size="18" font-weight="400" text-anchor="start">拍照或选图后异步处理</text>
+<text x="676" y="738" fill="#537367" font-size="18" font-weight="400" text-anchor="start">4 级优先：异形或断根</text>
 <rect x="956" y="192" width="292" height="633" rx="18" fill="#ffffff"/>
 <rect x="956" y="192" width="292" height="68" rx="18" fill="#d6eade"/>
 <text x="1102" y="235" fill="#16533d" font-size="26" font-weight="700" text-anchor="middle">购物车</text>
@@ -170,7 +170,7 @@
 <text x="583" y="1109" fill="#183f35" font-size="20" font-weight="400" text-anchor="middle">校准刻度与估径</text>
 <text x="723" y="1108" fill="#447a5d" font-size="23" font-weight="500" text-anchor="middle">→</text>
 <rect x="738" y="1070" width="250" height="62" rx="12" fill="#ffffff"/>
-<text x="863" y="1109" fill="#183f35" font-size="20" font-weight="400" text-anchor="middle">鲜品分类复核</text>
+<text x="863" y="1109" fill="#183f35" font-size="20" font-weight="400" text-anchor="middle">复核鲜品及形态</text>
 <text x="1003" y="1108" fill="#447a5d" font-size="23" font-weight="500" text-anchor="middle">→</text>
 <rect x="1018" y="1070" width="250" height="62" rx="12" fill="#ffffff"/>
 <text x="1143" y="1109" fill="#183f35" font-size="20" font-weight="400" text-anchor="middle">标注等级与直径</text>

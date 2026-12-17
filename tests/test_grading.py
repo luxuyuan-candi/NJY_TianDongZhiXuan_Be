@@ -9,6 +9,9 @@ from services.diagnosis.grading import grade, measure, annotate, AIError
 def test_boundaries():
     assert [grade(v, True) for v in (.99,1,1.5,1.501)] == ['3','2','2','1']
     assert grade(2, False) == '×'
+    assert grade(2, False, defect=True) == '×'
+    for cm in (.7, 1, 1.5, 2):
+        assert grade(cm, True, defect=True) == '4'
 
 
 def test_scale_and_measurements():
@@ -43,13 +46,18 @@ def test_grade_history(monkeypatch):
     assert task['kind']=='grade'
     assert c.get(path,headers=h).json()['data']['total']==0
     assert c.get(path+'/grade/tasks',headers={'X-Openid':'other'}).json()['data']['total']==0
-    monkeypatch.setattr('services.diagnosis.grading.grade_photo',lambda p,o,t:dict(name='分级',resultImage='photo'))
+    details = [dict(grade='4', defect='broken', diameterCm=1.8, x=80, y=90)]
+    monkeypatch.setattr('services.diagnosis.grading.grade_photo',lambda p,o,t:dict(
+        name='分级',resultImage='photo', measurements=details, counts={'4':1}))
     process.run(task['id'])
     row=c.get(path+'/grade/tasks',headers=h).json()['data']['items'][0]
     assert row['resultImage']=='photo' and row['status']=='SUCCEEDED'
+    assert row['counts']['4']==1
+    assert c.get(path+'/'+task['id'],headers=h).json()['data']['measurements']==details
 
 
-def test_grade_photo_pipeline(monkeypatch):
+@pytest.mark.parametrize('label,mark', [('fresh','2'),('irregular','4'),('broken','4'),('both','4')])
+def test_grade_photo_pipeline(monkeypatch, label, mark):
     import httpx
     from services.diagnosis import grading
     photo = np.full((520,600,3),255,np.uint8)
@@ -69,7 +77,10 @@ def test_grade_photo_pipeline(monkeypatch):
             import json
             content = json.loads(request.content)['messages'][0]['content']
             assert len(content)==3
-            labels = ['other'] if '独立复核' in content[0]['text'] else ['fresh','other']
+            assert '正常弯曲' in content[0]['text'] and 'broken' in content[0]['text']
+            labels = [label,'other']
+            if '独立复核' in content[0]['text'] and label == 'fresh':
+                labels = ['other']
             return httpx.Response(200,json={'choices':[{'message':{'content':json.dumps({'labels':labels})}}]})
         if path.endswith('/images'):
             assert request.headers['X-Openid']=='owner'
@@ -87,7 +98,11 @@ def test_grade_photo_pipeline(monkeypatch):
     monkeypatch.setattr(httpx,'Client',lambda **kw:orig(transport=httpx.MockTransport(handle),**kw))
     out=grading.grade_photo({'fileIds':['input']},'owner','task')
     assert saved and out['resultImage']=='marked'
-    assert out['counts']=={'1':0,'2':1,'3':0,'×':1}
+    assert out['counts']=={'1':0,'2':int(mark=='2'),'3':0,'4':int(mark=='4'),'×':1}
+    root, other = out['measurements']
+    assert root['grade']==mark and 1 < root['diameterCm'] < 1.5
+    assert root.get('defect') == (label if mark=='4' else None)
+    assert other['diameterCm'] is None and 'defect' not in other
 
 
 def test_faint_rotated_ruler_and_missing_ticks():
@@ -109,6 +124,9 @@ def test_faint_rotated_ruler_and_missing_ticks():
 
 @pytest.mark.parametrize('first,second,expected',[
     ('other','other','other'),('other','fresh',None),('other','unsure',None),
+    ('irregular','irregular','irregular'), ('broken','broken','broken'), ('both','both','both'),
+    ('broken','fresh',None), ('irregular','other',None), ('other','broken',None),
+    ('broken','unsure',None), ('irregular','broken',None),
     ('unsure','fresh','fresh'),('unsure','other',None)])
 def test_review(monkeypatch,first,second,expected):
     from services.diagnosis import grading
@@ -169,3 +187,25 @@ def test_touching_parallel_roots():
     cv.line(gray,(70,233),(730,233),35,12)
     contour=cv.findContours(mask,0,2)[0][0]
     assert len(separate(contour,gray,120))==2
+
+
+def test_forked_and_truncated_contours_keep_one_badge_each():
+    image = np.full((710, 900, 3), 240, np.uint8)
+    cv.line(image, (50, 50), (50, 210), (0, 0, 0), 2)
+    for i in range(21):
+        cv.line(image, (50, 50+8*i), (50+(30 if i%5==0 else 18), 50+8*i), (0, 0, 0), 2)
+    color = (69, 142, 187)
+    # One continuous fork, one wide truncated root and one intact curved root.
+    cv.line(image, (220, 140), (490, 140), color, 90)
+    for tip in [(710, 65), (710, 215)]:
+        cv.line(image, (475, 140), tip, color, 65)
+    cv.ellipse(image, (460, 380), (235, 76), 0, 0, 360, color, -1)
+    image[290:465, 530:] = 240
+    cv.ellipse(image, (480, 510), (210, 112), 0, 20, 160, color, 50)
+    scale, objects = measure(image)
+    assert len(objects) == 3 and scale == pytest.approx(80, abs=1)
+    assert objects[1]['cm'] > 1.5
+    rows = annotate(image, objects, ['irregular', 'broken', 'fresh'])
+    assert [r['grade'] for r in rows] == ['4', '4', '3']
+    assert [r['diameterCm'] for r in rows] == [round(o['cm'], 3) for o in objects]
+    assert [r.get('defect') for r in rows] == ['irregular', 'broken', None]

@@ -1,6 +1,8 @@
 # 天冬智选设计文档索引
 
-**1.0.11 · 2026-12-16**　微信小程序 [c0b4dab](https://github.com/luxuyuan-candi/NJY_TianDongZhiXuan_Fe/commit/c0b4dabfa33aef5fa905d79e1e81b7e670d5170b) · 后端 [188ad83](https://github.com/luxuyuan-candi/NJY_TianDongZhiXuan_Be/commit/188ad83b3a7a365815baf2917727de44ec5e8887)
+**1.0.12 · 2026-12-17**
+
+**原基线 1.0.11 · 2026-12-16**　微信小程序 [c0b4dab](https://github.com/luxuyuan-candi/NJY_TianDongZhiXuan_Fe/commit/c0b4dabfa33aef5fa905d79e1e81b7e670d5170b) · 后端 [188ad83](https://github.com/luxuyuan-candi/NJY_TianDongZhiXuan_Be/commit/188ad83b3a7a365815baf2917727de44ec5e8887)
 
 版本号取自前端 package.json。这里记录源码行为，审核、正式上线和运行中镜像需分别核验。
 
@@ -15,8 +17,11 @@
 
 ## 版本变化
 
+**1.0.12（2026-12-17）**　智能辨别增加第 4 档，鲜天冬明显异形或断根优先标 4，保留估算直径。标注图、统计、原因明细、历史与分级规则同步更新，旧记录不重算。
+
 | 版本 | 小程序功能演进 |
 | --- | --- |
+| 1.0.12 | 异形和断根新增第 4 档，展示逐根原因、直径和数量 |
 | 1.0.11 | 强化智能辨别选中态，与未选中态区分，支持减少动效 |
 | 1.0.10 | 我的四项统计、主要页面视觉更新、中央按钮上浮 |
 | 1.0.9 | 标注图与明细逐根显示直径，提示临界值复核 |
@@ -37,8 +42,8 @@
 | --- | --- | --- |
 | 首页 | `pages/index/index` | 搜索、买卖、种植服务、产品、资讯、视频与关于 |
 | 客服 | `pages/service/index` | 公司电话、微信、服务时间及说明 |
-| 智能辨别 | `pages/grade/index` | 拍照或选图，进入辨别记录和结果 |
-| 辨别记录 | `pages/grade-history/index` | 本人分级历史，分页查看 |
+| 智能辨别 | `pages/grade/index` | 拍照或选图，查看 1–4 级及非鲜标准 |
+| 辨别记录 | `pages/grade-history/index` | 本人分级历史，分页查看，含 4 级时显示件数 |
 | 购物车 | `pages/cart/index` | 选中、加减、删除、合计、继续购物和提交 |
 | 我的订单 | `pages/orders/index` | 按提交时间倒序，保持返回位置 |
 | 订单详情 | `pages/order-detail/index` | 订单快照、明细、总额与复制单号 |
@@ -51,7 +56,7 @@
 | 通用编辑 | `pages/editor/index` | 出售登记及管理员各类资料表单 |
 | 病虫智诊 | `pages/diagnosis/index` | 选择 1–3 张图片并提交任务 |
 | 诊断记录 | `pages/history/index` | 病虫历史，终态可删除 |
-| 任务结果 | `pages/result/index` | 智诊与分级共用，轮询、预览、失败重试 |
+| 任务结果 | `pages/result/index` | 智诊与分级共用，含 4 级原因、直径、轮询、预览和重试 |
 | 个人资料 | `pages/account/index` | 头像、昵称、手机号 |
 | 关于天冬智选 | `pages/info/index` | 静态公司与产业服务介绍 |
 | 宣传视频 | `pages/video/index` | 从首页主图进入 |
@@ -63,6 +68,8 @@
 
 每次新增、修改或移除功能，在同一任务中同步相关文档。更新索引变更记录，记录真实版本或标为待发布，核对前端 app.json、FastAPI 路由、SQLAlchemy 模型与 Alembic 迁移。后端四份对应文档保持内容一致。前端仓库 README.md 维护运行入口和验证命令。项目根目录 AGENTS.md 记录执行要求。
 
-本次本地验证通过 23 条路由、28 个模板、43 项前端测试和 21 项后端测试。未做本次生产环境发布或真实图片精度评估。
+1.0.12 本地验证覆盖 23 条路由、28 个模板、44 项前端测试、33 项后端测试。分级使用模拟视觉响应及合成轮廓，未验证真实异形、断根样品的准确率。部署和上传状态另见运维记录。
+
+1.0.11 基线本地验证通过 23 条路由、28 个模板、43 项前端测试和 21 项后端测试。未做本次生产环境发布或真实图片精度评估。
 
 仓库内产品文档和页面图分别保存为 product.md 和 pages.svg，维护时同步工作区原稿并核对相对链接。历史归档和外部参考模板仅在本地保留。

@@ -1,6 +1,8 @@
 # 天冬智选API接口设计文档
 
-1.0.11 · 2026-12-16 · 前端 c0b4dab · 后端 188ad83
+1.0.12 · 2026-12-17 · 新增鲜天冬第 4 档
+
+原基线 1.0.11 · 2026-12-16 · 前端 c0b4dab · 后端 188ad83
 
 
 基础地址：https://www.njwjxy.cn:30443/tiandong/api。JSON 请求；需要身份的请求携带 X-Openid（直接声明，无 Token）。成功格式 {data, requestId}，失败 {error:{code,message,fields?},requestId}，响应头 X-Request-Id。公开列表支持 page/pageSize/q，默认 20、最大 100，返回 {items,page,pageSize,total}。时间为 UTC ISO8601，金额和公斤数量为两位小数字符串。
@@ -58,7 +60,7 @@ POST /diagnoses/grade/tasks 使用 X-Openid 和 Idempotency-Key，fileIds 仅传
 
 部署时先更新 diagnosis-worker 再更新 diagnosis-service，复用诊断任务表、文件服务、队列和视觉模型配置。照片需白底俯拍，同平面放一把 0 至 2 厘米的完整毫米尺（21 条刻度线），每根分开。以轮廓最大内切圆直径估计最粗处，非鲜样品由视觉模型判别。受透视、阴影、遮挡和模型误判影响，临界值需实测复核。
 
-分级复核策略：对多个对比度阈值校验刻度一致性。允许缺少最多两条不相邻的小刻度，必须保留五条半厘米主刻度。模型同时接收全景与编号特写，初判非鲜或不确定时独立复核，仅两次明确返回 other 才标 ×。结果冲突或仍不确定时提示重拍。确认样本的外观特征写入分类提示，不随程序保存或发送用户的历史照片。
+分级复核策略：对多个对比度阈值校验刻度一致性。允许缺少最多两条不相邻的小刻度，必须保留五条半厘米主刻度。模型同时接收全景与编号特写，初判非鲜、不确定或疑似异形、断根时独立复核，仅两次明确返回 other 才标 ×。结果冲突或仍不确定时提示重拍。确认样本的外观特征写入分类提示，不随程序保存或发送用户的历史照片。
 
 ## 客户端与服务端约定
 
@@ -97,10 +99,12 @@ POST /orders 请求体，示例 ID 仅用于说明。
   "kind":"grade","status":"SUCCEEDED","numbered":true,
   "images":["https://example.org/source.jpg"],"resultImage":"https://example.org/result.jpg",
   "resultFileId":"result-1","pixelsPerCm":100,
-  "measurements":[{"grade":"2","diameterCm":1.25,"x":120,"y":240},{"grade":"×","diameterCm":null,"x":310,"y":320}],
-  "counts":{"1":0,"2":1,"3":0,"×":1}
+  "measurements":[{"grade":"2","diameterCm":1.25,"x":120,"y":240},{"grade":"4","defect":"broken","diameterCm":1.8,"x":210,"y":285},{"grade":"×","diameterCm":null,"x":310,"y":320}],
+  "counts":{"1":0,"2":1,"3":0,"4":1,"×":1}
 }
 ```
+
+1.0.12 的分级结果中，counts 增加字符串键 "4"，无此类样品返回 0。历史数据无此键时表示当时未检查该档。grade 为 "4" 的样品保留直径并增加 defect，取 irregular（异形）、broken（断根）或 both（两者兼有），其他档不返回此字段。仅确认鲜品后按形态优先判 4，非鲜仍标 ×。提交、详情、历史和重试路径不变。
 
 measurements 数组下标加一对应新标注图编号。坐标单位为处理图像像素，原点在左上。grade 为字符串，diameterCm 是数值或 null。以服务端 grade 为准，不能从已舍入直径反推等级。旧结果缺少 numbered 时不假设图片已有编号。
 

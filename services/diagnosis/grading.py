@@ -10,9 +10,15 @@ from services.diagnosis.worker import AIError
 cv.setNumThreads(1)
 
 
-def grade(cm, fresh):
+# Defects are grades of fresh samples only. Keep the visual reason for the result list.
+DEFECTS = ('irregular', 'broken', 'both')
+
+
+def grade(cm, fresh, defect=False):
     if not fresh:
         return '×'
+    if defect:
+        return '4'
     return '3' if cm < 1 else '2' if cm <= 1.5 else '1'
 
 
@@ -263,11 +269,15 @@ def predict(client, overview, image, objects, review):
         '识别未干制的鲜天冬块根。参考已确认样品：浅黄至黄褐、肉质饱满，长纺锤形或弯曲，'
         '两端渐细或有断口，表面可有细纵纹、根痕、泥斑和局部皱褶。不能仅因黄褐色、弯曲、'
         '阴影或表皮粗糙就判断为干品；也不能只看颜色认定为鲜品。'
-        '符合鲜天冬特征填 fresh；明确是干制品或其他物品填 other；'
-        '仅背景、文字或边框填 skip；证据不足或多个样品重叠填 unsure。'
+        '先判断是否鲜天冬。明确是干制品或其他物品填 other，即使有断口也填 other。'
+        '仅背景、文字或边框填 skip；证据不足、被遮挡或多个样品重叠填 unsure。'
+        '对确认的鲜天冬，逐根检查形状和两端，不按直径判断：'
+        '块根主体明显分叉、畸形或异常局部膨大填 irregular；正常弯曲、自然纺锤形中段饱满、细须根不算异形。'
+        '主体明显折断或缺失，能看到截断面、断裂面或断茬填 broken；自然尖端、细须脱落、根痕或轻微擦伤不算断根。'
+        '同时异形和断根填 both。其余正常鲜天冬填 fresh。'
         '只输出 JSON 对象，labels 为长度 '+str(len(objects))+' 的字符串数组。')
     if review:
-        prompt += '请独立复核特写，重点核对整体饱满度、两端形态和有无明显失水收缩，无法区分请填 unsure。'
+        prompt += '请独立复核特写，重点核对分叉、异常膨大、断裂面与自然端部的区别，以及有无明显失水收缩，无法区分请填 unsure。'
     content = [dict(type='text',text=prompt), overview, image_part(detail_sheet(image,objects,review))]
     response = client.post(settings.ai_base.rstrip('/')+'/chat/completions',
         headers={'Authorization':'Bearer '+settings.ai_key},
@@ -276,7 +286,7 @@ def predict(client, overview, image, objects, review):
     response.raise_for_status()
     labels = json.loads(response.json()['choices'][0]['message']['content'])['labels']
     if not isinstance(labels,list) or len(labels)!=len(objects) or any(
-            v not in ['fresh','other','skip','unsure'] for v in labels):
+            v not in ('fresh', 'other', 'skip', 'unsure', *DEFECTS) for v in labels):
         raise ValueError()
     return labels
 
@@ -287,7 +297,7 @@ def classify(client, image, objects):
     for start in range(0,len(objects),8):
         batch = objects[start:start+8]
         labels.extend(predict(client,overview,image,batch,False))
-    pending = [i for i,v in enumerate(labels) if v in ('other','unsure')]
+    pending = [i for i,v in enumerate(labels) if v in ('other', 'unsure', *DEFECTS)]
     for start in range(0,len(pending),6):
         indices = pending[start:start+6]
         review = predict(client,overview,image,[objects[i] for i in indices],True)
@@ -334,8 +344,8 @@ def annotate(image, objects, labels):
     for obj, label in zip(objects, labels):
         if label=='skip':
             continue
-        fresh = label=='fresh'
-        mark = grade(obj['cm'],fresh)
+        defect = label in DEFECTS
+        mark = grade(obj['cm'], fresh=label == 'fresh' or defect, defect=defect)
         x,y = obj['center']
         point = (x,y)
         cv.circle(image,point,size+2,(255,255,255),-1,cv.LINE_AA)
@@ -351,7 +361,10 @@ def annotate(image, objects, labels):
         thick = max(2,size//8)
         (w,h),_ = cv.getTextSize(symbol,0,font,thick)
         cv.putText(image,symbol,(x-w//2,y+h//2),0,font,(255,255,255),thick,cv.LINE_AA)
-        rows.append(dict(grade=mark,diameterCm=round(obj['cm'],3) if fresh else None,x=x,y=y))
+        row = dict(grade=mark, diameterCm=round(obj['cm'],3), x=x, y=y)
+        if defect:
+            row['defect'] = label
+        rows.append(row)
     draw_readings(image,rows,size)
     return rows
 
@@ -386,7 +399,7 @@ def grade_photo(payload, owner, task_id):
             refs.raise_for_status()
             return dict(name='天冬等级辨别',numbered=True,resultImage=file['url'],resultFileId=file['fileId'],
                         measurements=rows,pixelsPerCm=scale,
-                        counts={g:sum(row['grade']==g for row in rows) for g in ['1','2','3','×']})
+                        counts={g:sum(row['grade']==g for row in rows) for g in ['1','2','3','4','×']})
     except httpx.HTTPError as exc:
         raise AIError('GRADE_SERVICE','辨别服务连接失败，请稍后重试',True) from exc
     except (ValueError,KeyError,IndexError,TypeError,cv.error) as exc:
