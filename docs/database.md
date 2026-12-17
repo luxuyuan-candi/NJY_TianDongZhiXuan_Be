@@ -1,5 +1,7 @@
 # 天冬智选数据库设计文档
 
+1.0.13 · 2026-12-17 · 直径估算优化及毫米显示
+
 1.0.12 · 2026-12-17 · 新增鲜天冬第 4 档
 
 原基线 1.0.11 · 2026-12-16 · 前端 c0b4dab · 后端 188ad83
@@ -46,7 +48,7 @@ products/product_categories/purchase_intents/lands/articles/experts/customer_ser
 
 - product_orders.id 取 digest([owner, key]) 前 24 个字符转大写。body_hash 对请求 items 求摘要，顺序参与比较。重复键并发插入冲突时读取已提交行并比对摘要。snapshot 含 status、items、total。明细保存 productId、specId、name、specName、quantity、price、amount，不回查当前规格计算历史金额。
 - diagnosis_tasks.payload.kind 取 diagnosis 或 grade，旧数据缺少 kind 时归入病虫任务。初次 scope 分别为 create 和 grade，手动重试用 retry:<原任务ID>，sourceTaskId 指向原任务。deleted_at 非空的记录从列表和详情排除。
-- 辨别结果在 payload 展开保存 resultImage、resultFileId、numbered、pixelsPerCm、counts、measurements。每项记录 grade、diameterCm、x、y，非鲜样品的直径为 JSON null。新增 counts["4"] 及 4 级 measurements 项的 defect（irregular、broken、both），diameterCm 仍为数值。旧记录无此计数键，与已检查但件数为零区分。旧记录无需回填，无新增表或迁移。文件本体在 MinIO。
+- 辨别结果在 payload 展开保存 resultImage、resultFileId、numbered、pixelsPerCm、counts、measurements。每项记录 grade、diameterCm、x、y，非鲜样品的直径为 JSON null。新增 counts["4"] 及 4 级 measurements 项的 defect（irregular、broken、both），diameterCm 仍为数值。旧记录无此计数键，与已检查但件数为零区分。新增可选的整数 diameterMm，仅供 1–4 级逐根明细和图片显示，原 diameterCm 保持兼容。旧记录无需回填，无新增表或迁移。文件本体在 MinIO。
 - 个人统计复用订单分页和出售、病虫、分级列表总数。无统计表、购物车表、单独的分级任务表或订单明细表。角色变更和收购状态变更各自有事件记录。
 
 ## 物理字段字典

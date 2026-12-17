@@ -1,4 +1,4 @@
-# 天冬智选部署与运维（1.0.11）
+# 天冬智选部署与运维（1.0.13）
 
 初始环境记录为 2026-12-06，170.106.150.85，Kubernetes 1.30.12，节点 vm-0-14-ubuntu，namespace tiandong。应用镜像按 Git commit 标记，当前实际版本以 kubectl -n tiandong get deploy -o wide 中的各容器镜像及 Pod imageID 为准。
 
@@ -38,6 +38,10 @@ GitHub Actions 在 main/版本标签运行测试并发布 GHCR 镜像。部署�
 检查：kubectl -n tiandong get deploy,sts,pods,jobs,pvc；kubectl -n tiandong rollout status deploy/tiandong-product-service；各服务 /health/live、/health/ready 仅内部访问。应用启动不执行迁移。
 
 回滚业务镜像：各 Deployment kubectl rollout undo；Worker 使用 Recreate。迁移不自动回滚，不删除 PV/PVC，不通过重新初始化覆盖业务数据。
+
+## 1.0.13 直径估算优化
+
+仅需更新分级 Worker 和小程序，无需数据库迁移。核验标尺拟合、整毫米读数、1–4 级和 ×、分界值与旧明细兼容性。旧标注图保持生成时的样式。用新拍摄且有卡尺记录的样品验证误差，单独记录未能校准的照片。
 
 ## 1.0.12 更新（2026-12-17）
 

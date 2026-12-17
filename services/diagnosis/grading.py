@@ -22,6 +22,13 @@ def grade(cm, fresh, defect=False):
     return '3' if cm < 1 else '2' if cm <= 1.5 else '1'
 
 
+def tick_scale(indices, centers):
+    # Least-squares fit uses all visible millimetre marks, including when
+    # one or two interior marks are absent. A single endpoint may be blurred.
+    offsets = np.asarray(indices, dtype=float) - np.mean(indices)
+    return float(10 * np.dot(offsets, centers) / np.dot(offsets, offsets))
+
+
 def detached_ticks(gray):
     # Recover a ruler whose baseline has faded. Detect the strokes separately,
     # then require 5 longer half-centimetre marks and a shared baseline.
@@ -61,7 +68,8 @@ def detached_ticks(gray):
                     box = (int(x)-5,top,round(u-x)+11,bottom-top)
                     if transpose:
                         box = (box[1],box[0],box[3],box[2])
-                    yield math.hypot(u-x,v-y)/2,box
+                    horizontal = tick_scale(list(marks), [a for a, _, _ in marks.values()])
+                    yield horizontal * math.hypot(1, (v-y)/(u-x)), box
 
 
 def ruler(gray):
@@ -127,7 +135,7 @@ def ruler_candidates(gray, contrast):
             if (major.sum() != 5 or np.max(np.diff(indices)) > 2 or
                     heights[major].min() < 1.18 * np.median(heights[~major])):
                 continue
-        matches.append((float(step * 10), (x, y, w, h)))
+        matches.append((tick_scale(indices, centers), (x, y, w, h)))
     return matches
 
 
@@ -170,6 +178,49 @@ def separate(contour, gray, scale):
             pieces.append(max(cs,key=cv.contourArea))
         return pieces
     return [contour]
+
+
+# The full outline is needed by the classifier. Only tighten the measurement
+# mask: blurred colour from the root often extends into a neutral cast shadow.
+EDGE_FRACTION = 0.80
+
+
+def root_diameter(patch, crop, scale):
+    distance = cv.distanceTransform(patch, cv.DIST_L2, cv.DIST_MASK_PRECISE)
+    _, peak, _, center = cv.minMaxLoc(distance)
+    original = (2 * peak - 1, center)
+    core = distance[1:-1, 1:-1] >= peak * .45
+    chroma = cv.subtract(crop[:, :, 2], crop[:, :, 0], dtype=cv.CV_32F)
+    chroma = cv.GaussianBlur(chroma, (5, 5), 1)
+    body = float(np.median(chroma[core]))
+    if body < 45:
+        return original
+    # Preserve internal highlights, ignore disconnected colour and keep
+    # neighbouring roots outside the original silhouette.
+    # Use a half-pixel grid on individual crops to reduce quantisation of
+    # the distance maximum. Do not upsample a large background component.
+    if crop.shape[0] * crop.shape[1] > 1_500_000:
+        return original
+    chroma = cv.resize(chroma, None, fx=2, fy=2, interpolation=cv.INTER_LINEAR)
+    outline = cv.resize(patch[1:-1, 1:-1], None, fx=2, fy=2, interpolation=cv.INTER_NEAREST)
+    # If the core is fragmented, the colour midpoint is a safer edge.
+    # Avoid snapping straight back to the shadow-contaminated outer mask.
+    for fraction in (EDGE_FRACTION, .50):
+        solid = np.uint8((chroma >= fraction * body) & (outline != 0))
+        contours = cv.findContours(solid, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE)[0]
+        if not contours:
+            continue
+        inner = np.zeros_like(solid)
+        cv.drawContours(inner, [max(contours, key=cv.contourArea)], -1, 255, -1)
+        inner &= outline
+        if np.count_nonzero(inner) < .65 * np.count_nonzero(outline):
+            continue
+        dist = cv.distanceTransform(np.pad(inner, 1), cv.DIST_L2, cv.DIST_MASK_PRECISE)
+        _, radius, _, (x, y) = cv.minMaxLoc(dist)
+        width = radius - .5
+        if original[0] - width <= min(original[0] * .20, scale * .20):
+            return width, ((x+1)//2, (y+1)//2)
+    return original
 
 
 def measure(image):
@@ -215,9 +266,8 @@ def measure(image):
         # Largest inscribed circle approximates local transverse width on a curved root.
         patch = np.zeros((h+2, w+2), np.uint8)
         cv.drawContours(patch, [contour], -1, 255, -1, offset=(1-x, 1-y))
-        distance = cv.distanceTransform(patch, cv.DIST_L2, cv.DIST_MASK_PRECISE)
-        _, radius, _, (cx, cy) = cv.minMaxLoc(distance)
-        objects.append(dict(box=(x,y,w,h), center=(x+cx-1,y+cy-1), cm=(2*radius-1)/scale))
+        width_px, (cx, cy) = root_diameter(patch, image[y:y+h, x:x+w], scale)
+        objects.append(dict(box=(x,y,w,h), center=(x+cx-1,y+cy-1), cm=width_px/scale))
     if not objects or len(objects)>36:
         raise AIError('LAYOUT', '请在白底上分开放置样品，确保轮廓完整、无重叠，最多 36 件')
     return scale, sorted(objects, key=lambda obj: obj['center'][1])
@@ -311,6 +361,12 @@ def classify(client, image, objects):
     return labels
 
 
+def diameter_label(row):
+    mm = row['diameterMm']
+    prefix = '<' if mm == 10 and row['grade'] == '3' else '>' if mm == 15 and row['grade'] == '1' else ''
+    return f"{prefix}{mm / 10:.1f} cm"
+
+
 def draw_readings(image, rows, size):
     height,width = image.shape[:2]
     reserved = [(r['x']-size,r['y']-size,r['x']+size,r['y']+size) for r in rows]
@@ -318,9 +374,7 @@ def draw_readings(image, rows, size):
         x,y = row['x'],row['y']
         text = f'#{i}'
         if row['diameterCm'] is not None:
-            cm = row['diameterCm']
-            prefix = '<' if cm==1 and row['grade']=='3' else '>' if cm==1.5 and row['grade']=='1' else ''
-            text += f"  {prefix}{cm:.3f} cm"
+            text += '  ' + diameter_label(row)
         font = size/27
         thick = max(1,size//12)
         (tw,th),base = cv.getTextSize(text,0,font,thick)
@@ -361,7 +415,9 @@ def annotate(image, objects, labels):
         thick = max(2,size//8)
         (w,h),_ = cv.getTextSize(symbol,0,font,thick)
         cv.putText(image,symbol,(x-w//2,y+h//2),0,font,(255,255,255),thick,cv.LINE_AA)
-        row = dict(grade=mark, diameterCm=round(obj['cm'],3), x=x, y=y)
+        # Round once from the unrounded value, never from the legacy cm field.
+        row = dict(grade=mark, diameterCm=round(obj['cm'],3),
+                   diameterMm=math.floor(obj['cm'] * 10 + .5), x=x, y=y)
         if defect:
             row['defect'] = label
         rows.append(row)

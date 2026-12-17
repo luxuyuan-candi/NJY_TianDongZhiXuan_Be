@@ -1,5 +1,7 @@
 # 天冬智选API接口设计文档
 
+1.0.13 · 2026-12-17 · 直径估算优化及毫米显示
+
 1.0.12 · 2026-12-17 · 新增鲜天冬第 4 档
 
 原基线 1.0.11 · 2026-12-16 · 前端 c0b4dab · 后端 188ad83
@@ -99,14 +101,14 @@ POST /orders 请求体，示例 ID 仅用于说明。
   "kind":"grade","status":"SUCCEEDED","numbered":true,
   "images":["https://example.org/source.jpg"],"resultImage":"https://example.org/result.jpg",
   "resultFileId":"result-1","pixelsPerCm":100,
-  "measurements":[{"grade":"2","diameterCm":1.25,"x":120,"y":240},{"grade":"4","defect":"broken","diameterCm":1.8,"x":210,"y":285},{"grade":"×","diameterCm":null,"x":310,"y":320}],
+  "measurements":[{"grade":"2","diameterCm":1.25,"diameterMm":13,"x":120,"y":240},{"grade":"4","defect":"broken","diameterCm":1.8,"diameterMm":18,"x":210,"y":285},{"grade":"×","diameterCm":null,"x":310,"y":320}],
   "counts":{"1":0,"2":1,"3":0,"4":1,"×":1}
 }
 ```
 
 1.0.12 的分级结果中，counts 增加字符串键 "4"，无此类样品返回 0。历史数据无此键时表示当时未检查该档。grade 为 "4" 的样品保留直径并增加 defect，取 irregular（异形）、broken（断根）或 both（两者兼有），其他档不返回此字段。仅确认鲜品后按形态优先判 4，非鲜仍标 ×。提交、详情、历史和重试路径不变。
 
-measurements 数组下标加一对应新标注图编号。坐标单位为处理图像像素，原点在左上。grade 为字符串，diameterCm 是数值或 null。以服务端 grade 为准，不能从已舍入直径反推等级。旧结果缺少 numbered 时不假设图片已有编号。
+measurements 数组下标加一对应新标注图编号。坐标单位为处理图像像素，原点在左上。grade 为字符串，diameterCm 保留原有三位小数精度或 null。新增 diameterMm 为原始估计直接四舍五入后的整数毫米，供 1–4 级显示使用。非鲜样品无该字段。客户端优先用 diameterMm 除以 10 显示一位小数，旧记录回退至 diameterCm。以服务端 grade 为准，不能从已舍入直径反推等级。旧结果缺少 numbered 时不假设图片已有编号。
 
 ## 路由核对表
 

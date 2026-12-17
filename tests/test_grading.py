@@ -209,3 +209,38 @@ def test_forked_and_truncated_contours_keep_one_badge_each():
     assert [r['grade'] for r in rows] == ['4', '4', '3']
     assert [r['diameterCm'] for r in rows] == [round(o['cm'], 3) for o in objects]
     assert [r.get('defect') for r in rows] == ['irregular', 'broken', None]
+
+
+def test_display_rounds_once_and_keeps_unrounded_grades():
+    from services.diagnosis.grading import diameter_label
+    image = np.full((820, 520, 3), 255, np.uint8)
+    objects = [dict(cm=v, center=(240, 60+100*i))
+               for i,v in enumerate([.9499, .95, 1, 1.25, 1.5, 1.5001, 1.54, 2])]
+    rows = annotate(image, objects, ['fresh']*6+['broken','other'])
+    assert [r['grade'] for r in rows] == ['3','3','2','2','2','1','4','×']
+    assert [diameter_label(r) for r in rows[:-1]] == [
+        '0.9 cm','<1.0 cm','1.0 cm','1.3 cm','1.5 cm','>1.5 cm','1.5 cm']
+    assert rows[-1]['diameterCm'] is None and 'diameterMm' not in rows[-1]
+
+
+def test_ruler_fit_uses_interior_ticks():
+    from services.diagnosis.grading import tick_scale
+    indices = np.delete(np.arange(21), [2, 16])
+    centers = 6.4 * indices + 2
+    centers[0] -= 1
+    centers[-1] += 1
+    assert abs(tick_scale(indices, centers) - 64) < .35
+
+
+@pytest.mark.parametrize('scale,blur', [(50,1.2),(70,2),(105,1.5)])
+def test_diameter_on_known_width_with_coloured_fringe(scale, blur):
+    from services.diagnosis.grading import root_diameter
+    for mm in (8,12,17):
+        r = round(mm * scale / 20)
+        photo = np.full((2*r+60, 8*scale, 3), 220, np.uint8)
+        cv.ellipse(photo, (4*scale, r+30), (3*scale, r), 0, 0, 360, (69,142,187), -1)
+        photo = cv.GaussianBlur(photo, (0,0), blur)
+        rough = np.uint8(photo[:,:,2].astype(float) - photo[:,:,0] > 32) * 255
+        rough = cv.dilate(rough, np.ones((7,7),np.uint8))
+        width, _ = root_diameter(np.pad(rough, 1), photo, scale)
+        assert abs(width - (2*r+1)) * 10 / scale <= 1
