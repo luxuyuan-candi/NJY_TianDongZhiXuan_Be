@@ -1,10 +1,16 @@
-# 天冬智选部署与运维（收购服务已更新，小程序基线 1.0.13）
+# 天冬智选部署与运维（收购服务已更新，小程序 1.0.14）
 
 初始环境记录为 2026-12-06，170.106.150.85，Kubernetes 1.30.12，节点 vm-0-14-ubuntu，namespace tiandong。应用镜像按 Git commit 标记，当前实际版本以 kubectl -n tiandong get deploy -o wide 中的各容器镜像及 Pod imageID 为准。
 
+## 1.0.14 小程序上传与部署核验（2026-12-20）
+
+[前端 aafd9b8](https://github.com/luxuyuan-candi/NJY_TianDongZhiXuan_Fe/commit/aafd9b8aeecf62c76737b375ba5d23d773f0f3e3) 采用真实服务配置。前端 52 项和后端 43 项测试通过，微信模板编译通过。已核对 23 条小程序路由、62 项接口与 20 张业务表。宣传片分段读取返回 206。
+
+本次核对 8 个业务部署和 3 个中间件均就绪，收购服务两个副本运行 c35b646，健康检查通过。数据库仍为 0003，没有重复迁移或滚动重启。微信开发者工具上传 1.0.14 开发版成功，包大小为 1,868,927 字节。上传回执仅存工作区，提审和发布单独核验。
+
 ## 录入人变更
 
-[构建 50635815089](https://github.com/luxuyuan-candi/NJY_TianDongZhiXuan_Be/actions/runs/50635815089) 已通过。仅滚动更新 tiandong-purchase-service，镜像标签和 APP_VERSION 为 `sha-c35b6468f65c9160bb8642b4581707dafbb51e0a`，两个副本就绪。未执行数据库迁移。公网管理接口返回的旧分级记录 enteredBy 为空，未用最近操作人回填。部署后通过独立进程和真实 MySQL 回滚事务核对自动带出录入人、拒绝代填、修改后保留、列表与详情一致。未上传或发布小程序。
+[构建 50635815089](https://github.com/luxuyuan-candi/NJY_TianDongZhiXuan_Be/actions/runs/50635815089) 已通过。仅滚动更新 tiandong-purchase-service，镜像标签和 APP_VERSION 为 `sha-c35b6468f65c9160bb8642b4581707dafbb51e0a`，两个副本就绪。未执行数据库迁移。公网管理接口返回的旧分级记录 enteredBy 为空，未用最近操作人回填。部署后通过独立进程和真实 MySQL 回滚事务核对自动带出录入人、拒绝代填、修改后保留、列表与详情一致。该次后端部署未同步上传小程序，后续开发版上传记录见上节。
 
 沿用 Alembic 0003。先更新收购服务，再使用新版小程序。检查新分级预览、首次保存、其他管理员修改后原录入人不变、旧记录不回填及个人接口隔离。若需回退，避免使用直接透传完整 source 的旧服务，防止返回内部账号摘要。
 
