@@ -1,6 +1,12 @@
-# 天冬智选部署与运维（1.0.13）
+# 天冬智选部署与运维（待发布，基线 1.0.13）
 
 初始环境记录为 2026-12-06，170.106.150.85，Kubernetes 1.30.12，节点 vm-0-14-ubuntu，namespace tiandong。应用镜像按 Git commit 标记，当前实际版本以 kubectl -n tiandong get deploy -o wide 中的各容器镜像及 Pod imageID 为准。
+
+## 待发布的收购分级与宣传片
+
+1. 先备份数据库。使用新版本初始化镜像执行 `alembic upgrade head`，确认版本 0003。执行更新后的 `python -m scripts.bootstrap` 为 td_purchase 授权新表。已有环境也可仅对已有账号授予 tiandong.purchase_grade_batches 的 SELECT、INSERT、UPDATE 权限。检查后再滚动更新 purchase 服务，沿用现有 /admin/purchases 前缀。
+2. 管理员检查旧数据、四级保存、按批号回查、完成后修改、撤回拒绝和普通用户隔离。后端就绪后再上传小程序。回滚时先回退前端与服务，保留新表与批号，禁止直接降级删表。
+3. 首页图片位于 assets/tiandong-home.jpg。「走进天冬」使用 [公开宣传片](https://www.njwjxy.cn:30443/tiandong-minio/public-assets/promotion/tiandong-c300b82ff889.mp4)，需保持 HTTPS 媒体地址可访问。已验证对象与提供的 MP4 逐字节相同，Range 请求返回 206。发布前用真机验证播放、拖动和重试。本次未对生产数据库执行迁移。
 
 ## 访问地址
 

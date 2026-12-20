@@ -1,5 +1,7 @@
 # 天冬智选API接口设计文档
 
+待发布 · 收购分级与批号追溯、首页宣传素材更新
+
 1.0.13 · 2026-12-17 · 直径估算优化及毫米显示
 
 1.0.12 · 2026-12-17 · 新增鲜天冬第 4 档
@@ -23,7 +25,8 @@
 | GET、POST /admin/categories、/admin/products、/admin/lands、/admin/articles、/admin/experts | 管理列表/创建；GET、PATCH 对应 /{id} 读取/更新；管理员 |
 | GET、POST /purchases；GET、PATCH /purchases/{id} | 本人出售记录/创建/编辑；POST 必须 Idempotency-Key |
 | POST /purchases/{id}/withdraw、/resubmit | 本人撤回/重新提交，{version} |
-| GET /admin/purchases、/admin/purchases/{id} | 管理员收购列表/详情 |
+| GET /admin/purchases、/admin/purchases/{id} | 管理员收购列表和详情，返回分级及首次来源 |
+| PATCH /admin/purchases/{id}/grades | 管理员按版本保存四级实收结果 |
 | PATCH /admin/purchases/{id}/status | {version,status}；待联系/洽谈中/已完成 |
 | GET /customer-service；PATCH /admin/customer-service | 公开客服资料；管理员修改 phone/wechat/hours/description |
 | POST /files/images | multipart 的 file、business；返回 fileId/url/objectKey/mimeType/size/width/height；身份必填，管理类图片要求管理员 |
@@ -32,6 +35,30 @@
 | DELETE /diagnoses/{id} | 本人终态任务逻辑删除，处理中返回 409 |
 
 创建通常返回 201，重复幂等提交返回原结果；冲突 409，权限不足 403，不存在 404，字段校验 422，上传过大 413，不支持图片 415，依赖不可用 503。id 为服务端字符串，通用资源编辑及出售状态操作必须带当前 version，个人资料、角色及客服配置不要求此字段，过期返回 VERSION_CONFLICT。
+
+## 收购分级与检索
+
+管理员列表在分页前按 q、supplyDate（YYYY-MM-DD）、status 取交集。q 对出售联系人、省市区县与详细地址连续文本、供货日期、批号取部分匹配，批号忽略大小写。列表按创建时间和 id 降序。状态可选待联系、洽谈中、已完成和已撤回。个人出售接口不返回分级数据。
+
+PATCH /admin/purchases/{id}/grades 请求示例
+
+```json
+{
+  "version": 2,
+  "grades": [
+    {"grade": 1, "weight": "12.50", "price": "20.00"},
+    {"grade": 2, "weight": "8.00", "price": "16.50"},
+    {"grade": 3, "weight": "0.00", "price": "0.00"},
+    {"grade": 4, "weight": "2.00", "price": "5.00"}
+  ]
+}
+```
+
+grade 为 1–4 的整数，各一次。weight（公斤）和 price（元/公斤）为非负十进制数，最多六位整数、两位小数。至少一项重量为正，有重量的等级必须填正单价。零重量等级也分配批号。每行仅接受这三个字段。
+
+成功时 data 返回 id、version、updatedAt、batchSource 和 grades。batchSource 记录首次分级时的 name、category、region、address、supplyDate。grades 按等级升序，每项含 grade、weight、price、amount（元，四舍五入到分）和 batchNo。例中共 22.50 公斤，合计 392.00 元。管理员列表和详情尚未录入时 grades 为空数组，无 batchSource。
+
+非管理员返回 403，记录不存在返回 404。已撤回返回 409 STATE_CONFLICT，旧版本返回 409 VERSION_CONFLICT，需重新加载。参数错误返回 422。已完成记录允许补录和纠正。服务端保留每级首次批号，不接受客户端指定批号。
 
 ## 业务字段
 
@@ -65,6 +92,8 @@ POST /diagnoses/grade/tasks 使用 X-Openid 和 Idempotency-Key，fileIds 仅传
 分级复核策略：对多个对比度阈值校验刻度一致性。允许缺少最多两条不相邻的小刻度，必须保留五条半厘米主刻度。模型同时接收全景与编号特写，初判非鲜、不确定或疑似异形、断根时独立复核，仅两次明确返回 other 才标 ×。结果冲突或仍不确定时提示重拍。确认样本的外观特征写入分类提示，不随程序保存或发送用户的历史照片。
 
 ## 客户端与服务端约定
+
+收购管理优先使用服务端日期和状态筛选。旧服务列表项没有 grades，且只处理 q 与分页。指定日期或状态时，若发现旧响应或不匹配的记录，小程序对候选记录按 supplyDate 和 status 精确匹配。多页时用关键词（无关键词时用日期）缩小范围，按每页 100 条遍历，再按每页 20 条展示。仅在本次查询中保留匹配记录，重新筛选后丢弃。此兼容逻辑不提供旧服务缺少的批号写入功能。
 
 | 场景 | 契约 |
 | --- | --- |
@@ -135,6 +164,7 @@ measurements 数组下标加一对应新标注图编号。坐标单位为处理�
 | purchase | POST | `/purchases/{id}/withdraw` |
 | purchase | POST | `/purchases/{id}/resubmit` |
 | purchase | PATCH | `/admin/purchases/{id}/status` |
+| purchase | PATCH | `/admin/purchases/{id}/grades` |
 | purchase | GET, POST | `/purchases` |
 | purchase | GET, PATCH | `/purchases/{id}` |
 | purchase | GET | `/admin/purchases` |

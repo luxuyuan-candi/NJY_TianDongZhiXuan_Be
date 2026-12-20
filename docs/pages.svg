@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1240" viewBox="0 0 1600 1240" role="img"><title>天冬智选 1.0.13 页面与流程</title><desc>五项导航，二十三条路由，购买、出售与识别流程</desc><g font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif">
-<rect x="0" y="0" width="1600" height="1240" rx="0" fill="#f1f6f2"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1320" viewBox="0 0 1600 1320" role="img"><title>天冬智选待发布页面与流程</title><desc>五项导航，二十三条路由，购买、出售、收购分级与识别流程</desc><g font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif">
+<rect x="0" y="0" width="1600" height="1320" rx="0" fill="#f1f6f2"/>
 <text x="54" y="78" fill="#183f35" font-size="38" font-weight="700" text-anchor="start">天冬智选　/　页面与流程</text>
-<text x="1546" y="73" fill="#416656" font-size="20" font-weight="500" text-anchor="end">1.0.13     ·     2026-12-17     /     23 条注册路由</text>
-<text x="54" y="125" fill="#507266" font-size="20" font-weight="400" text-anchor="start">按主要入口分组，跨栏目复用的页面只列一次。小字对应 pages 下的目录名。</text>
+<text x="1546" y="73" fill="#416656" font-size="20" font-weight="500" text-anchor="end">待发布     ·     基线 1.0.13     /     23 条注册路由</text>
+<text x="54" y="125" fill="#507266" font-size="20" font-weight="400" text-anchor="start">按主要入口分组，跨栏目复用的页面只列一次。首页宣传图进入「走进天冬」，「找天冬地」副标题为「寻找种植基地」。</text>
 <rect x="50" y="192" width="292" height="633" rx="18" fill="#ffffff"/>
 <rect x="50" y="192" width="292" height="68" rx="18" fill="#d6eade"/>
 <text x="196" y="235" fill="#16533d" font-size="26" font-weight="700" text-anchor="middle">首页</text>
@@ -23,7 +23,7 @@
 <text x="72" y="523" fill="#55776b" font-size="16" font-weight="400" text-anchor="start">detail</text>
 </g>
 <g id="page-video">
-<text x="72" y="567" fill="#183f35" font-size="21" font-weight="600" text-anchor="start">宣传视频</text>
+<text x="72" y="567" fill="#183f35" font-size="21" font-weight="600" text-anchor="start">走进天冬</text>
 <text x="72" y="591" fill="#55776b" font-size="16" font-weight="400" text-anchor="start">video</text>
 </g>
 <g id="page-info">
@@ -101,7 +101,7 @@
 <text x="1280" y="387" fill="#55776b" font-size="16" font-weight="400" text-anchor="start">account</text>
 </g>
 <g id="page-sales">
-<text x="1280" y="431" fill="#183f35" font-size="21" font-weight="600" text-anchor="start">出售信息</text>
+<text x="1280" y="431" fill="#183f35" font-size="21" font-weight="600" text-anchor="start">出售与收购</text>
 <text x="1280" y="455" fill="#55776b" font-size="16" font-weight="400" text-anchor="start">sales</text>
 </g>
 <g id="page-sale-detail">
@@ -177,5 +177,21 @@
 <text x="1283" y="1108" fill="#447a5d" font-size="23" font-weight="500" text-anchor="middle">→</text>
 <rect x="1298" y="1070" width="250" height="62" rx="12" fill="#ffffff"/>
 <text x="1423" y="1109" fill="#183f35" font-size="20" font-weight="400" text-anchor="middle">查看辨别记录</text>
-<text x="54" y="1192" fill="#416656" font-size="19" font-weight="400" text-anchor="start">管理工作台仅对管理员及超级管理员可见。人员管理限超级管理员。演示设置仅在模拟环境启用。</text>
+<rect x="50" y="1150" width="108" height="62" rx="14" fill="#16533d"/>
+<text x="104" y="1190" fill="white" font-size="22" font-weight="600" text-anchor="middle">收购</text>
+<rect x="178" y="1150" width="250" height="62" rx="12" fill="#ffffff"/>
+<text x="303" y="1189" fill="#183f35" font-size="20" font-weight="400" text-anchor="middle">按供货日期等条件检索</text>
+<text x="443" y="1188" fill="#447a5d" font-size="23" font-weight="500" text-anchor="middle">→</text>
+<rect x="458" y="1150" width="250" height="62" rx="12" fill="#ffffff"/>
+<text x="583" y="1189" fill="#183f35" font-size="20" font-weight="400" text-anchor="middle">录入四级重量与单价</text>
+<text x="723" y="1188" fill="#447a5d" font-size="23" font-weight="500" text-anchor="middle">→</text>
+<rect x="738" y="1150" width="250" height="62" rx="12" fill="#ffffff"/>
+<text x="863" y="1189" fill="#183f35" font-size="20" font-weight="400" text-anchor="middle">确认金额</text>
+<text x="1003" y="1188" fill="#447a5d" font-size="23" font-weight="500" text-anchor="middle">→</text>
+<rect x="1018" y="1150" width="250" height="62" rx="12" fill="#ffffff"/>
+<text x="1143" y="1189" fill="#183f35" font-size="20" font-weight="400" text-anchor="middle">生成并复制批号</text>
+<text x="1283" y="1188" fill="#447a5d" font-size="23" font-weight="500" text-anchor="middle">→</text>
+<rect x="1298" y="1150" width="250" height="62" rx="12" fill="#ffffff"/>
+<text x="1423" y="1189" fill="#183f35" font-size="20" font-weight="400" text-anchor="middle">按批号追溯</text>
+<text x="54" y="1272" fill="#416656" font-size="19" font-weight="400" text-anchor="start">管理工作台仅对管理员及超级管理员可见。人员管理限超级管理员。演示设置仅在模拟环境启用。</text>
 </g></svg>

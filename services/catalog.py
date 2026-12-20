@@ -8,6 +8,7 @@ from common.db import Session,now
 from common.api import actor,require,result,validate,uid,digest,resolve_files,internal,log,Problem
 from common.config import settings
 from common import cache
+from services.purchase.batches import attach_batches, filter_purchases, save_grades
 from services.models import Category,Product,Spec,Purchase,PurchaseEvent,Land,Article,Expert,CustomerService,Idempotency
 
 MODELS={'categories':Category,'products':Product,'sales':Purchase,'lands':Land,'articles':Article,'experts':Expert}
@@ -46,7 +47,7 @@ async def bind_files(kind,rowid,data):
 
 def install(kind,router):
     model=MODELS[kind];route='purchases' if kind=='sales' else kind
-    async def listing(request:Request,page:int=1,pageSize:int=20,q:str='',management=False):
+    async def listing(request:Request,page:int=1,pageSize:int=20,q:str='',management=False,supply_date='',status=''):
         user=await actor(request,'admin' if management else 'user') if kind=='sales' or management else None
         page=max(page,1);pageSize=min(max(pageSize,1),100)
         cache_key=cache.key(kind,['list',page,pageSize,q]) if kind!='sales' and not management else None
@@ -56,11 +57,14 @@ def install(kind,router):
         stmt=select(model)
         if kind=='sales' and not management: stmt=stmt.where(model.owner==user['id'])
         if kind in ['products','articles'] and not management: stmt=stmt.where(model.status==('上架' if kind=='products' else '发布'))
-        if q: stmt=stmt.where(model.name.contains(q,autoescape=True) | model.payload.cast(__import__('sqlalchemy').String).contains(q,autoescape=True))
+        if kind=='sales' and management:
+            stmt=filter_purchases(stmt,q,supply_date,status)
+        elif q: stmt=stmt.where(model.name.contains(q,autoescape=True) | model.payload.cast(__import__('sqlalchemy').String).contains(q,autoescape=True))
         with Session() as db:
             total=db.scalar(select(func.count()).select_from(stmt.subquery()))
-            rows=db.scalars(stmt.order_by(model.created_at.desc()).offset((page-1)*pageSize).limit(pageSize)).all()
+            rows=db.scalars(stmt.order_by(model.created_at.desc(),model.id.desc()).offset((page-1)*pageSize).limit(pageSize)).all()
             value={'items':await present(kind,rows,db),'page':page,'pageSize':pageSize,'total':total}
+            if kind=='sales' and management: attach_batches(db,value['items'])
             if cache_key:await cache.write(cache_key,value,60)
             return result(value)
     async def detail(id:str,request:Request,management=False):
@@ -74,6 +78,7 @@ def install(kind,router):
             if kind=='sales' and not management: require(r.owner==user['id'],'内容不存在',404,'NOT_FOUND')
             if kind in ['products','articles'] and not management: require(r.status==('上架' if kind=='products' else '发布'),'内容不存在或已下架',404,'NOT_FOUND')
             value=(await present(kind,[r],db))[0]
+            if kind=='sales' and management: attach_batches(db,[value])
             if cache_key:await cache.write(cache_key,value,120)
             return result(value)
     async def save(request:Request,body:dict,id=None):
@@ -118,6 +123,8 @@ def install(kind,router):
     async def public_list(request:Request,page:int=1,pageSize:int=20,q:str=''):return await listing(request,page,pageSize,q)
     async def public_detail(id:str,request:Request):return await detail(id,request)
     async def admin_list(request:Request,page:int=1,pageSize:int=20,q:str=''):return await listing(request,page,pageSize,q,True)
+    async def purchase_list(request:Request,page:int=1,pageSize:int=20,q:str='',supplyDate:str='',status:str=''):
+        return await listing(request,page,pageSize,q,True,supplyDate,status)
     async def admin_detail(id:str,request:Request):return await detail(id,request,True)
     async def create(request:Request,body:dict=Body(...)):return await save(request,body)
     async def patch(id:str,request:Request,body:dict=Body(...)):return await save(request,body,id)
@@ -129,7 +136,7 @@ def install(kind,router):
     else:
         router.add_api_route(P+'/admin/'+route,create,methods=['POST'])
         router.add_api_route(P+'/admin/'+route+'/{id}',patch,methods=['PATCH'])
-    router.add_api_route(P+'/admin/'+route,admin_list,methods=['GET'])
+    router.add_api_route(P+'/admin/'+route,purchase_list if kind=='sales' else admin_list,methods=['GET'])
     router.add_api_route(P+'/admin/'+route+'/{id}',admin_detail,methods=['GET'])
 
 async def sale_action(id,request,body,status,management=False):
@@ -162,6 +169,7 @@ def build_catalog(domain):
         async def resubmit(id:str,request:Request,body:dict=Body(...)):return await sale_action(id,request,body,'待联系')
         @router.patch(P+'/admin/purchases/{id}/status')
         async def state(id:str,request:Request,body:dict=Body(...)):return await sale_action(id,request,body,body.get('status'),True)
+        router.add_api_route(P+'/admin/purchases/{id}/grades',save_grades,methods=['PATCH'])
         install('sales',router)
     elif domain=='industry':
         @router.get(P+'/customer-service')

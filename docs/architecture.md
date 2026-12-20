@@ -1,5 +1,7 @@
 # 天冬智选后端架构设计文档
 
+待发布 · 收购分级与批号追溯、首页宣传素材更新
+
 1.0.13 · 2026-12-17 · 直径估算优化及毫米显示
 
 1.0.12 · 2026-12-17 · 新增鲜天冬第 4 档
@@ -44,7 +46,7 @@ flowchart LR
 | auth | services/auth 交换微信临时码，调用 user 确保用户存在 | 无业务表，不向小程序返回 session_key |
 | user | services/user 个人资料、人员查询、角色调整 | 用户、角色守卫和变更事件 |
 | product | services/catalog.py 商品及分类，services/product/orders.py 下单与历史 | 商品、分类、规格与订单 |
-| purchase | services/catalog.py 本人出售、管理员收购 | 出售意向、状态事件和幂等记录 |
+| purchase | services/catalog.py 与 services/purchase/batches.py | 出售意向、状态事件、分级批号和幂等记录 |
 | industry | services/catalog.py 土地、资讯、专家、客服 | 四类内容各自存储 |
 | file | services/file 图片验证、写入、查询和引用 | files 与 file_references，二进制在对象存储 |
 | diagnosis | services/diagnosis/routes.py 两类任务和历史，worker.py 处理与恢复，grading.py 分级 | 任务、投递事件、执行尝试 |
@@ -53,7 +55,7 @@ common/application.py 组装服务和探针，common/api.py 提供身份、校�
 
 ## 3. 客户端、身份与权限
 
-- 小程序 config.js 默认 mock=false，services/http.js 访问真实后端。mock 仅用于开发测试，网络失败不自动切换。搜索在客户端合并四类公开分页数据。静态介绍、宣传片和品牌资源随包提供。
+- 小程序 config.js 默认 mock=false，services/http.js 访问真实后端。mock 仅用于开发测试，网络失败不自动切换。搜索在客户端合并四类公开分页数据。首页宣传图随包提供，宣传片通过公开 MinIO 路径按需播放。收购检索由 purchase 服务在分页前执行。旧服务忽略日期和状态时，小程序按关键词分批读取并精确核对供货日期及状态，重新统计、分页。
 - wx.login → POST /auth/login → 微信 code2session → 内部 ensure → 返回 openid 与 user。后续 X-Openid 直接声明身份，无签名、令牌或会话校验，存在冒用风险。内部请求免凭证，仅配置集群服务地址。
 - 普通用户只操作本人资料、订单、出售与任务。管理员还可管理业务内容及收购状态，超级管理员可调整角色。服务端校验角色、归属和最后一名超级管理员约束。管理入口位于小程序。
 - 客户端按 OpenID 隔离本机购物车。个人页并行加载四个计数，分别处理失败。订单通过分页求和，其他列表使用 total。订单多时会增加请求次数，分页期间的新增数据可能影响计数。
@@ -68,6 +70,10 @@ common/application.py 组装服务和探针，common/api.py 提供身份、校�
 4. 响应成功后清除本次未改变的已提交行。历史按 created_at、id 倒序，详情复用快照。无支付回调、订单状态流转、库存预占或物流服务。
 
 ### 4.2 出售与收购
+
+管理列表按当前登记的出售人、供货地、日期或关联批号检索，可按日及状态筛选。管理列表和详情按出售 ID 批量查询分级，个人接口不附加分级。收购分级与智能辨别任务独立。
+
+分级写入验证管理员身份，锁定 purchase_intents 行并核对版本，拒绝已撤回记录。首次同时创建四级批号，保存当时的来源。修改仅更新重量、单价、操作人和时间，提交时递增出售版本，不改变业务状态。事务失败整体回滚。已完成允许补录和纠正，批号唯一键与出售 ID、等级组合约束防止重复。
 
 新建出售用独立幂等表。提交进入待联系，管理员可维护联系进度，发布者撤回后可编辑、重新提交。已完成限制本人修改。写入锁定目标行，检查 version，状态变更记录事件。该链路不写 product_orders。
 
@@ -106,7 +112,7 @@ stateDiagram-v2
 
 ## 7. 数据与运行保障
 
-- MySQL 使用独立领域账号和 Alembic 0002。公共内容列表缓存 60 秒、详情 120 秒，按类型清理，缓存不可用时回源。Redis DB 0 用于队列，DB 1 用于缓存。
+- MySQL 使用独立领域账号和 Alembic 0003。公共内容列表缓存 60 秒、详情 120 秒，按类型清理，缓存不可用时回源。Redis DB 0 用于队列，DB 1 用于缓存。
 - 图片使用 fileId 和公开 URL。public-assets 包含出售、诊断、标注图和头像，知道链接即可读取。引用更新失败只记录日志，逻辑删除不清理公开文件。不得将真实密钥、样品或用户数据加入版本库。
 - Kubernetes 命名空间 tiandong，七个 API 各 2 副本，Worker 1 副本。MySQL、Redis、MinIO 单副本使用本地 Retain 卷，无自动备份或跨节点高可用。Flannel 下现有 NetworkPolicy 不提供强制隔离保证。
 - 外部入口为 https://www.njwjxy.cn:30443/tiandong/api 。内部健康检查、OpenAPI 和 /internal/v1 不配置公网业务路由。按 X-Request-Id 关联请求，任务排查另查任务编号、attempt、租约和投递事件。

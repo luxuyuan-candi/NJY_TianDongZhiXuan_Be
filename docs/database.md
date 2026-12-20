@@ -1,5 +1,7 @@
 # 天冬智选数据库设计文档
 
+待发布 · 收购分级与批号追溯、首页宣传素材更新
+
 1.0.13 · 2026-12-17 · 直径估算优化及毫米显示
 
 1.0.12 · 2026-12-17 · 新增鲜天冬第 4 档
@@ -7,7 +9,7 @@
 原基线 1.0.11 · 2026-12-16 · 前端 c0b4dab · 后端 188ad83
 
 
-MySQL 8.4，库 tiandong，utf8mb4/utf8mb4_bin。Alembic 0001 → 0002（新增 product_orders） 由一次性迁移 Job 执行，API/Worker 不在启动时改表；唯一迁移版本表 alembic_version 归初始化账号管理。实际模型以 services/models.py、common/db.py 为准。
+MySQL 8.4，库 tiandong，utf8mb4/utf8mb4_bin。Alembic 0001 → 0002（新增 product_orders） → 0003（新增 purchase_grade_batches） 由一次性迁移 Job 执行，API/Worker 不在启动时改表；唯一迁移版本表 alembic_version 归初始化账号管理。实际模型以 services/models.py、common/db.py 为准。
 
 ## 服务与表
 
@@ -16,7 +18,7 @@ MySQL 8.4，库 tiandong，utf8mb4/utf8mb4_bin。Alembic 0001 → 0002（新增 
 | auth / td_auth | 无业务表，通过用户服务 ensure，不直接读用户库表 |
 | user / td_user | users、user_role_guard、user_role_changes |
 | product / td_product | product_categories、products、product_specs、product_orders |
-| purchase / td_purchase | purchase_intents、purchase_status_events、purchase_idempotency |
+| purchase / td_purchase | purchase_intents、purchase_status_events、purchase_idempotency、purchase_grade_batches |
 | industry / td_industry | lands、articles、experts、customer_service_settings |
 | diagnosis / td_diagnosis | diagnosis_tasks、diagnosis_outbox、diagnosis_attempts |
 | file / td_file | files、file_references |
@@ -53,7 +55,7 @@ products/product_categories/purchase_intents/lands/articles/experts/customer_ser
 
 ## 物理字段字典
 
-以下 19 张业务表按 SQLAlchemy 元数据以 MySQL 方言展开。PK 为主键，NULL 为可空，其他列必填。列出主键之外的索引与唯一约束。迁移管理表 alembic_version 另计。
+以下 20 张业务表按 SQLAlchemy 元数据以 MySQL 方言展开。PK 为主键，NULL 为可空，其他列必填。列出主键之外的索引与唯一约束。迁移管理表 alembic_version 另计。
 
 ### users
 
@@ -164,6 +166,22 @@ products/product_categories/purchase_intents/lands/articles/experts/customer_ser
 索引（created_at）
 
 索引（owner）
+
+### purchase_grade_batches
+
+| 列名 | MySQL 类型 | 约束 |
+| --- | --- | --- |
+| batch_no | VARCHAR(32) | PK |
+| purchase_id | VARCHAR(128) | NOT NULL |
+| grade | INTEGER | NOT NULL |
+| weight | NUMERIC(8,2) | NOT NULL |
+| price | NUMERIC(8,2) | NOT NULL |
+| source | JSON | NOT NULL |
+| actor | VARCHAR(128) | NOT NULL |
+| created_at | DATETIME | NOT NULL |
+| updated_at | DATETIME | NOT NULL |
+
+唯一约束（purchase_id, grade）。每条出售第一次保存分级时生成四行，批号格式为 TD 加北京时间年月日、连字符、同一组 12 位大写十六进制随机码、连字符及等级。批号和来源快照 source 不随价格、重量或登记资料修改。actor 为最近操作人。金额按各级重量乘单价四舍五入至分后相加，不另存。旧记录在首次保存前没有分级行。
 
 ### purchase_status_events
 

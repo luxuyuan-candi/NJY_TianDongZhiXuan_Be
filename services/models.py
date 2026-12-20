@@ -1,4 +1,5 @@
 from datetime import datetime
+from decimal import Decimal
 from sqlalchemy import String, Integer, JSON, DateTime, Numeric, Text, UniqueConstraint, Index
 from sqlalchemy.orm import Mapped, mapped_column
 from common.db import Base, Record, now
@@ -52,6 +53,19 @@ class Spec(Base):
     stock: Mapped[float]=mapped_column(Numeric(14,2))
 class Purchase(Record,Base):
     __tablename__='purchase_intents'
+class PurchaseBatch(Base):
+    __tablename__ = 'purchase_grade_batches'
+    __table_args__ = (UniqueConstraint('purchase_id', 'grade'),)
+    batch_no: Mapped[str] = mapped_column(String(32), primary_key=True)
+    purchase_id: Mapped[str] = mapped_column(String(128))
+    grade: Mapped[int] = mapped_column(Integer)
+    weight: Mapped[Decimal] = mapped_column(Numeric(8, 2))
+    price: Mapped[Decimal] = mapped_column(Numeric(8, 2))
+    source: Mapped[dict] = mapped_column(JSON)
+    actor: Mapped[str] = mapped_column(String(128))
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+
 class PurchaseEvent(Base):
     __tablename__='purchase_status_events'
     id: Mapped[str]=mapped_column(String(64),primary_key=True)
