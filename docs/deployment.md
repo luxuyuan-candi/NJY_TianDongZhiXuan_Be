@@ -1,12 +1,22 @@
-# 天冬智选部署与运维（待发布，基线 1.0.13）
+# 天冬智选部署与运维（收购服务已更新，小程序基线 1.0.13）
 
 初始环境记录为 2026-12-06，170.106.150.85，Kubernetes 1.30.12，节点 vm-0-14-ubuntu，namespace tiandong。应用镜像按 Git commit 标记，当前实际版本以 kubectl -n tiandong get deploy -o wide 中的各容器镜像及 Pod imageID 为准。
 
-## 待发布的收购分级与宣传片
+## 收购分级上线记录（2026-12-20 UTC）
+
+旧版收购服务没有 PATCH /admin/purchases/{id}/grades，入口返回 404 和通用 Not Found，小程序显示“服务暂不可用”。核对服务路由并完成以下修复。
+
+- [后端 7dbb05c](https://github.com/luxuyuan-candi/NJY_TianDongZhiXuan_Be/commit/7dbb05c4385c22b05862ea591bd278b0748d2954) 已通过 [GitHub Actions 构建](https://github.com/luxuyuan-candi/NJY_TianDongZhiXuan_Be/actions/runs/50634782559)。仅更新 tiandong-purchase-service 的镜像和 APP_VERSION，完整标签为 `sha-7dbb05c4385c22b05862ea591bd278b0748d2954`。两个副本就绪，健康探针正常。
+- 迁移前已在服务器 /var/backups/tiandong 下备份数据库和原 Deployment，前缀为 pre-purchase-0003-20261220T140255Z。已检查 gzip、SHA-256、建表语句和导出结束标记，未做整库还原演练。
+- Job `tiandong-purchase-0003-7dbb05c` 将 Alembic 从 0002 升至 0003。仅为 td_purchase 授予新表 SELECT、INSERT、UPDATE，核对主键和出售 ID 与等级的组合唯一约束。未重置业务数据或重跑种子脚本。
+- 通过公网入口验证管理员列表、供货日期与状态组合查询、分级参数校验及不存在记录的业务错误。在新镜像独立进程中通过 FastAPI TestClient 和真实 MySQL 回滚事务验证已完成记录补录、四个唯一批号、旧版本冲突、改价保号及批号检索。事务回滚后核实无测试记录。未发布小程序，未验证手机端点击操作。
+- 如需恢复本次升级前的服务，先核对修订 3 的镜像为 sha-c03eb76d0d8735ab5bc72f53d781d2af7d6a078d，再执行 `kubectl -n tiandong rollout undo deployment/tiandong-purchase-service --to-revision=3` 并复查就绪状态。保留新表。旧服务不支持分级保存。
+
+## 收购分级与宣传片部署步骤
 
 1. 先备份数据库。使用新版本初始化镜像执行 `alembic upgrade head`，确认版本 0003。执行更新后的 `python -m scripts.bootstrap` 为 td_purchase 授权新表。已有环境也可仅对已有账号授予 tiandong.purchase_grade_batches 的 SELECT、INSERT、UPDATE 权限。检查后再滚动更新 purchase 服务，沿用现有 /admin/purchases 前缀。
 2. 管理员检查旧数据、四级保存、按批号回查、完成后修改、撤回拒绝和普通用户隔离。后端就绪后再上传小程序。回滚时先回退前端与服务，保留新表与批号，禁止直接降级删表。
-3. 首页图片位于 assets/tiandong-home.jpg。「走进天冬」使用 [公开宣传片](https://www.njwjxy.cn:30443/tiandong-minio/public-assets/promotion/tiandong-c300b82ff889.mp4)，需保持 HTTPS 媒体地址可访问。已验证对象与提供的 MP4 逐字节相同，Range 请求返回 206。发布前用真机验证播放、拖动和重试。本次未对生产数据库执行迁移。
+3. 首页图片位于 assets/tiandong-home.jpg。「走进天冬」使用 [公开宣传片](https://www.njwjxy.cn:30443/tiandong-minio/public-assets/promotion/tiandong-c300b82ff889.mp4)，需保持 HTTPS 媒体地址可访问。已验证对象与提供的 MP4 逐字节相同，Range 请求返回 206。发布前用真机验证播放、拖动和重试。
 
 ## 访问地址
 
