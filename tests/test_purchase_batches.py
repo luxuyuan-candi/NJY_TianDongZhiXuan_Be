@@ -83,3 +83,55 @@ def test_admin_search_before_pagination():
     assert c.get(ADMIN,headers=admin,params={'supplyDate':'bad'}).status_code==422
     assert c.get(ADMIN,headers=admin,params={'supplyDate':'2026-12-20','status':'待联系'}).json()['data']['total']==1
     assert c.get(ADMIN,headers=admin,params={'page':2,'pageSize':1}).json()['data']['total']==2
+
+
+def test_recorder_is_immutable_private_and_cannot_be_supplied_by_client():
+    from common.db import Session
+    from services.models import User, PurchaseBatch
+    from sqlalchemy import select
+    c = TestClient(create_app('purchase'))
+    path = create(c)
+    url = ADMIN + path + '/grades'
+    with Session.begin() as db:
+        db.get(User, 'admin').name = '陈师傅'
+    draft = c.get(ADMIN+path, headers=admin).json()['data']
+    assert draft['pendingEnteredBy'] == '陈师傅'
+    assert c.patch(url, headers=admin, json={**payload(), 'enteredBy':'代填'}).status_code == 422
+    saved = c.patch(url, headers=admin, json=payload()).json()['data']
+    assert saved['enteredBy'] == '陈师傅'
+    with Session.begin() as db:
+        db.get(User, 'admin').name = '新昵称'
+    updated = c.patch(url, headers={'X-Openid':'super'}, json=payload(2)).json()['data']
+    assert updated['enteredBy'] == '陈师傅'
+    assert [r['batchNo'] for r in updated['grades']] == [r['batchNo'] for r in saved['grades']]
+    for route in (ADMIN, ADMIN+path):
+        r = c.get(route, headers=admin)
+        record = r.json()['data'] if route != ADMIN else r.json()['data']['items'][0]
+        assert record['enteredBy'] == '陈师傅'
+        assert 'pendingEnteredBy' not in record and 'enteredByRef' not in r.text
+    for route in (USER, USER+path):
+        r = c.get(route, headers=owner)
+        assert '陈师傅' not in r.text and 'enteredBy' not in r.text
+    with Session() as db:
+        rows = db.scalars(select(PurchaseBatch)).all()
+        assert len(rows) == 4 and all(r.actor == 'super' for r in rows)
+        assert len({r.source['enteredByRef'] for r in rows}) == 1
+
+
+def test_no_nickname_and_legacy_grades_never_attribute_last_editor():
+    from common.db import Session
+    from services.models import PurchaseBatch
+    from sqlalchemy import select
+    c = TestClient(create_app('purchase'))
+    path = create(c)
+    url = ADMIN + path + '/grades'
+    draft = c.get(ADMIN+path, headers=admin).json()['data']
+    saved = c.patch(url, headers=admin, json=payload()).json()['data']
+    assert saved['enteredBy'].startswith('管理员 · ')
+    assert saved['enteredBy'] == draft['pendingEnteredBy']
+    with Session.begin() as db:
+        for row in db.scalars(select(PurchaseBatch)):
+            row.source = saved['batchSource']
+    assert c.get(ADMIN+path, headers=admin).json()['data']['enteredBy'] is None
+    edited = c.patch(url, headers={'X-Openid':'super'}, json=payload(2)).json()['data']
+    assert edited['enteredBy'] is None

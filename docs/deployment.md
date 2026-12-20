@@ -2,6 +2,10 @@
 
 初始环境记录为 2026-12-06，170.106.150.85，Kubernetes 1.30.12，节点 vm-0-14-ubuntu，namespace tiandong。应用镜像按 Git commit 标记，当前实际版本以 kubectl -n tiandong get deploy -o wide 中的各容器镜像及 Pod imageID 为准。
 
+## 录入人变更
+
+沿用 Alembic 0003。先更新收购服务，再使用新版小程序。检查新分级预览、首次保存、其他管理员修改后原录入人不变、旧记录不回填及个人接口隔离。若需回退，避免使用直接透传完整 source 的旧服务，防止返回内部账号摘要。
+
 ## 收购分级上线记录（2026-12-20 UTC）
 
 旧版收购服务没有 PATCH /admin/purchases/{id}/grades，入口返回 404 和通用 Not Found，小程序显示“服务暂不可用”。核对服务路由并完成以下修复。

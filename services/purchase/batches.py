@@ -5,7 +5,7 @@ from decimal import Decimal, ROUND_HALF_UP
 from fastapi import Request
 from sqlalchemy import select
 
-from common.api import actor, require, result, uid
+from common.api import actor, digest, require, result, uid
 from common.db import Session, now
 from services.models import Purchase, PurchaseBatch
 
@@ -36,6 +36,16 @@ def filter_purchases(stmt, keyword, supply_date, status):
                       | Purchase.id.in_(batch))
 
 
+SOURCE_FIELDS = ('name', 'region', 'address', 'supplyDate', 'category')
+
+
+def recorder_snapshot(user):
+    # Keep a stable account reference without copying the OpenID into the source snapshot.
+    ref = digest(['purchase-recorder', user['id']])
+    name = (user.get('name') or '').strip() or f"{user['role']} · {ref[:8].upper()}"
+    return {'enteredBy': name, 'enteredByRef': ref}
+
+
 def attach_batches(db, items):
     if not items:
         return
@@ -45,7 +55,10 @@ def attach_batches(db, items):
     query = select(PurchaseBatch).where(PurchaseBatch.purchase_id.in_(lookup.keys()))
     for row in db.scalars(query.order_by(PurchaseBatch.grade)):
         item = lookup[row.purchase_id]
-        item['batchSource'] = row.source
+        if not item['grades']:
+            item['batchSource'] = {key: row.source.get(key) for key in SOURCE_FIELDS}
+            # Older rows only have the last editor. Never attribute them to that editor.
+            item['enteredBy'] = row.source.get('enteredBy')
         amount = (row.weight * row.price).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
         item['grades'].append({
             'grade': row.grade, 'batchNo': row.batch_no,
@@ -73,6 +86,7 @@ def parse_grades(rows):
 
 async def save_grades(id: str, request: Request, body: dict):
     user = await actor(request, 'admin')
+    require(set(body) <= {'version', 'grades'}, '仅可提交版本和分级明细，录入人由系统自动记录')
     values = parse_grades(body.get('grades'))
     with Session.begin() as db:
         sale = db.scalar(select(Purchase).where(Purchase.id == id).with_for_update())
@@ -84,8 +98,11 @@ async def save_grades(id: str, request: Request, body: dict):
             select(PurchaseBatch).where(PurchaseBatch.purchase_id == id))}
         stamp = now()
         prefix = (stamp + timedelta(hours=8)).strftime('TD%Y%m%d-') + uid()[:12].upper()
-        source = {key: sale.payload.get(key) for key in ('region', 'address', 'supplyDate', 'category')}
-        source['name'] = sale.name
+        if existing:
+            source = next(iter(existing.values())).source
+        else:
+            source = {key: sale.payload.get(key) for key in SOURCE_FIELDS}
+            source.update(name=sale.name, **recorder_snapshot(user))
         for grade, (weight, price) in values.items():
             row = existing.get(grade)
             if row is None:

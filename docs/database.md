@@ -181,7 +181,7 @@ products/product_categories/purchase_intents/lands/articles/experts/customer_ser
 | created_at | DATETIME | NOT NULL |
 | updated_at | DATETIME | NOT NULL |
 
-唯一约束（purchase_id, grade）。每条出售第一次保存分级时生成四行，批号格式为 TD 加北京时间年月日、连字符、同一组 12 位大写十六进制随机码、连字符及等级。批号和来源快照 source 不随价格、重量或登记资料修改。actor 为最近操作人。金额按各级重量乘单价四舍五入至分后相加，不另存。旧记录在首次保存前没有分级行。
+唯一约束（purchase_id, grade）。每条出售第一次保存分级时生成四行，批号格式为 TD 加北京时间年月日、连字符、同一组 12 位大写十六进制随机码、连字符及等级。批号和来源快照 source 不随价格、重量或登记资料修改。source.enteredBy 和 source.enteredByRef 分别保存首次录入人展示名和内部账号摘要。actor 为最近操作人，不据此回填缺失的首次录入人。沿用 0003 的 JSON 字段，不新增迁移。金额按各级重量乘单价四舍五入至分后相加，不另存。旧记录在首次保存前没有分级行。
 
 ### purchase_status_events
 

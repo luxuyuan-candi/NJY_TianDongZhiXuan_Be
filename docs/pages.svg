@@ -183,10 +183,10 @@
 <text x="303" y="1189" fill="#183f35" font-size="20" font-weight="400" text-anchor="middle">按供货日期等条件检索</text>
 <text x="443" y="1188" fill="#447a5d" font-size="23" font-weight="500" text-anchor="middle">→</text>
 <rect x="458" y="1150" width="250" height="62" rx="12" fill="#ffffff"/>
-<text x="583" y="1189" fill="#183f35" font-size="20" font-weight="400" text-anchor="middle">录入四级重量与单价</text>
+<text x="583" y="1189" fill="#183f35" font-size="20" font-weight="400" text-anchor="middle">自动带出录入人</text>
 <text x="723" y="1188" fill="#447a5d" font-size="23" font-weight="500" text-anchor="middle">→</text>
 <rect x="738" y="1150" width="250" height="62" rx="12" fill="#ffffff"/>
-<text x="863" y="1189" fill="#183f35" font-size="20" font-weight="400" text-anchor="middle">确认金额</text>
+<text x="863" y="1189" fill="#183f35" font-size="20" font-weight="400" text-anchor="middle">分级录入与金额确认</text>
 <text x="1003" y="1188" fill="#447a5d" font-size="23" font-weight="500" text-anchor="middle">→</text>
 <rect x="1018" y="1150" width="250" height="62" rx="12" fill="#ffffff"/>
 <text x="1143" y="1189" fill="#183f35" font-size="20" font-weight="400" text-anchor="middle">生成并复制批号</text>

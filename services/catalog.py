@@ -8,7 +8,7 @@ from common.db import Session,now
 from common.api import actor,require,result,validate,uid,digest,resolve_files,internal,log,Problem
 from common.config import settings
 from common import cache
-from services.purchase.batches import attach_batches, filter_purchases, save_grades
+from services.purchase.batches import attach_batches, filter_purchases, recorder_snapshot, save_grades
 from services.models import Category,Product,Spec,Purchase,PurchaseEvent,Land,Article,Expert,CustomerService,Idempotency
 
 MODELS={'categories':Category,'products':Product,'sales':Purchase,'lands':Land,'articles':Article,'experts':Expert}
@@ -78,7 +78,10 @@ def install(kind,router):
             if kind=='sales' and not management: require(r.owner==user['id'],'内容不存在',404,'NOT_FOUND')
             if kind in ['products','articles'] and not management: require(r.status==('上架' if kind=='products' else '发布'),'内容不存在或已下架',404,'NOT_FOUND')
             value=(await present(kind,[r],db))[0]
-            if kind=='sales' and management: attach_batches(db,[value])
+            if kind=='sales' and management:
+                attach_batches(db, [value])
+                if not value['grades'] and r.status != '已撤回':
+                    value['pendingEnteredBy'] = recorder_snapshot(user)['enteredBy']
             if cache_key:await cache.write(cache_key,value,120)
             return result(value)
     async def save(request:Request,body:dict,id=None):
