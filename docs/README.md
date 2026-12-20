@@ -1,6 +1,6 @@
 # 天冬智选设计文档索引
 
-**1.0.14 · 2026-12-20**
+**1.0.15 · 2026-12-20 · 待发布**
 
 **原基线 1.0.11 · 2026-12-16**　微信小程序 [c0b4dab](https://github.com/luxuyuan-candi/NJY_TianDongZhiXuan_Fe/commit/c0b4dabfa33aef5fa905d79e1e81b7e670d5170b) · 后端 [188ad83](https://github.com/luxuyuan-candi/NJY_TianDongZhiXuan_Be/commit/188ad83b3a7a365815baf2917727de44ec5e8887)
 
@@ -11,11 +11,13 @@
 | [产品功能](product.md) | 用户流程、角色、字段、边界与验收 | — |
 | [页面概图](pages.svg) | 五个导航入口、典型路径、共享页与管理入口 | — |
 | [后端架构](architecture.md) | 服务边界、异步状态机、分级算法 | docs/architecture.md |
-| [API 接口](api.md) | 契约、报文示例、62 个业务及内部方法与路径组合，另计探针 | docs/api.md |
+| [API 接口](api.md) | 契约、报文示例、64 个业务及内部方法与路径组合，另计探针 | docs/api.md |
 | [数据库](database.md) | 20 张业务表、字段、索引及迁移 | docs/database.md |
 | [部署运维](deployment.md) | 构建、更新顺序、检查和回滚 | docs/deployment.md |
 
 ## 版本变化
+
+**1.0.15 · 批次二维码**　每级批号配独立二维码，微信扫码免登录查看公开详情，历史批号可用。前端 53 项、后端 45 项测试通过，23 条路由、28 个模板通过检查。已测试四级解码、改重保留原码、历史记录、撤回、错码及隐私隔离。未验证微信真机扫码与保存。
 
 **1.0.14 · 2026-12-20**　[前端 aafd9b8](https://github.com/luxuyuan-candi/NJY_TianDongZhiXuan_Fe/commit/aafd9b8aeecf62c76737b375ba5d23d773f0f3e3) 已通过微信开发者工具上传开发版，包大小 1,868,927 字节。线上收购服务使用 [c35b646](https://github.com/luxuyuan-candi/NJY_TianDongZhiXuan_Be/commit/c35b6468f65c9160bb8642b4581707dafbb51e0a)，两个副本就绪，数据库版本 0003。上传回执仅证明开发版上传，审核及正式发布以微信公众平台记录为准。
 
@@ -43,6 +45,7 @@
 
 | 版本 | 小程序功能演进 |
 | --- | --- |
+| 1.0.15 | 收购详情分级二维码、微信扫码查看批次公开网页 |
 | 1.0.14 | 首页宣传图与视频、收购四级计价、首次录入人、批号追溯、组合检索与日期筛选修复 |
 | 1.0.13 | 优化刻度拟合与轮廓估径，标注图和明细按一位小数厘米显示 |
 | 1.0.12 | 异形和断根新增第 4 档，展示逐根原因、直径和数量 |
@@ -76,7 +79,7 @@
 | 内容详情 | `pages/detail/index` | 四类内容共用，商品含客服与购物车浮层 |
 | 综合搜索 | `pages/search/index` | 全部与四个分类标签 |
 | 出售信息 | `pages/sales/index` | 本人出售列表，收购管理按出售人、供货地、日期、批号和状态检索，可单独清除日期 |
-| 出售详情 | `pages/sale-detail/index` | 编辑、撤回、重新提交，管理员维护状态、分级、金额和批号，查看首次录入人 |
+| 出售详情 | `pages/sale-detail/index` | 编辑、撤回、重新提交，管理员维护状态、分级、金额和批号，查看首次录入人、放大和保存各级二维码。扫码打开免登录网页，不占小程序路由 |
 | 通用编辑 | `pages/editor/index` | 出售登记及管理员各类资料表单 |
 | 病虫智诊 | `pages/diagnosis/index` | 选择 1–3 张图片并提交任务 |
 | 诊断记录 | `pages/history/index` | 病虫历史，终态可删除 |

@@ -1,6 +1,12 @@
-# 天冬智选部署与运维（收购服务已更新，小程序 1.0.14）
+# 天冬智选部署与运维（小程序 1.0.15）
 
 初始环境记录为 2026-12-06，170.106.150.85，Kubernetes 1.30.12，节点 vm-0-14-ubuntu，namespace tiandong。应用镜像按 Git commit 标记，当前实际版本以 kubectl -n tiandong get deploy -o wide 中的各容器镜像及 Pod imageID 为准。
+
+## 1.0.15 批次追溯
+
+仅更新收购服务，沿用数据库 0003 和现有 Ingress。镜像需包含 qrcode 8.2、Pillow 和 services/purchase/trace.html。TRACE_BASE 默认为 https://www.njwjxy.cn:30443/tiandong/api/purchases/trace，使用可信 HTTPS 固定地址。更换域名须保留旧链接。访问日志按路由模板记录，避免在工单中附带真实二维码链接。
+
+部署后用管理端读取既有批号，下载并解码 PNG，匿名请求详情核对字段与隐私，检查错码返回 404。用测试环境验证撤回和改重。开发版需另用真机检查长按保存与微信扫码。回滚到 1.0.14 收购镜像会暂停扫码，批号及原始数据不变，恢复新版后旧码仍可使用。
 
 ## 1.0.14 小程序上传与部署核验（2026-12-20）
 

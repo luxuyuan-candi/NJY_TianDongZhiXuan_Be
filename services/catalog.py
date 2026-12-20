@@ -166,6 +166,8 @@ def build_catalog(domain):
                 rows=db.scalars(select(Product).where(Product.id.in_(ids),Product.status=='上架')).all();data=await present('products',rows,db);lookup={r['id']:r for r in data};return result([{'id':id,'available':id in lookup,'product':lookup.get(id)} for id in ids])
         for kind in ['categories','products']:install(kind,router)
     elif domain=='purchase':
+        from services.purchase.trace import router as trace_router
+        router.include_router(trace_router)
         @router.post(P+'/purchases/{id}/withdraw')
         async def withdraw(id:str,request:Request,body:dict=Body(...)):return await sale_action(id,request,body,'已撤回')
         @router.post(P+'/purchases/{id}/resubmit')

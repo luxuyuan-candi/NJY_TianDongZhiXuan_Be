@@ -13,3 +13,4 @@ alembic>=1.16,<2
 pytest>=8,<10
 numpy==2.2.6
 opencv-python-headless==4.12.0.88
+qrcode==8.2

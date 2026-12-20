@@ -8,6 +8,7 @@ from sqlalchemy import select
 from common.api import actor, digest, require, result, uid
 from common.db import Session, now
 from services.models import Purchase, PurchaseBatch
+from services.purchase.trace import trace_url
 
 
 def filter_purchases(stmt, keyword, supply_date, status):
@@ -61,7 +62,7 @@ def attach_batches(db, items):
             item['enteredBy'] = row.source.get('enteredBy')
         amount = (row.weight * row.price).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
         item['grades'].append({
-            'grade': row.grade, 'batchNo': row.batch_no,
+            'grade': row.grade, 'batchNo': row.batch_no, 'qrUrl': trace_url(row) + '/qr.png',
             'weight': format(row.weight, '.2f'), 'price': format(row.price, '.2f'),
             'amount': format(amount, '.2f')
         })

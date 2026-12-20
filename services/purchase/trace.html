@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>批次详情 · 天冬智选</title>
+<style>
+* { box-sizing:border-box }
+body { margin:0; color:#163c30; background:#f2f6ef; font:16px/1.55 system-ui,sans-serif; font-variant-numeric:tabular-nums }
+main { margin:auto; padding:clamp(24px,6vh,64px) 16px; max-width:500px }
+header { display:flex; align-items:center; gap:10px; font-weight:650; letter-spacing:.05em; margin:0 6px 20px }
+header::before { content:""; background:linear-gradient(135deg,#94bc51 49%,#257856 50%); border-radius:95% 0; width:22px; height:22px }
+header span { margin-left:auto; color:#577064; font-size:14px; font-weight:400 }
+article { background:white; border-radius:24px; overflow:hidden; box-shadow:0 12px 36px #1845320d }
+section { position:relative; overflow:hidden; color:white; background:linear-gradient(120deg,#103f34,#216345); padding:26px }
+section::after { content:""; position:absolute; border:1px solid #cdeca44d; border-radius:100% 0; width:152px; height:212px; right:-54px; bottom:-58px; transform:rotate(14deg); box-shadow:0 0 0 16px #ddffc00b,0 0 0 32px #ddffc00b,0 0 0 48px #ddffc00b }
+h1 { margin:0; font-size:24px; line-height:1.4 }
+article>h1 { padding:44px 20px; text-align:center; font-size:18px }
+h1 span { display:inline-block; vertical-align:middle; margin-left:8px; padding:3px 13px; font-size:15px; border-radius:18px; color:#19402d; background:#dcf2b6 }
+p,aside { color:#cde2d6; margin:24px 0 0; font-size:14px }
+aside:empty { display:none }
+strong { display:block; font-size:42px; line-height:1.35; letter-spacing:-.02em }
+small { font-size:16px; font-weight:400 }
+dl { padding:6px 22px 12px; margin:0; display:grid; grid-template-columns:auto 1fr }
+dt,dd { margin:0; padding:18px 0; border-bottom:1px solid #edf1ed }
+dt { color:#63786e; font-size:14px; padding-right:14px }
+dd { text-align:right; font-weight:550; overflow-wrap:anywhere }
+.number { font:600 clamp(12px,3.7vw,15px)/1.7 monospace }
+dt:last-of-type,dd:last-of-type { border:0 }
+</style>
+</head>
+<body>
+<main>
+<header>天冬智选<span>批次详情</span></header>
+<article>$content</article>
+</main>
+</body>
+</html>

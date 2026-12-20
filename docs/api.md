@@ -1,5 +1,7 @@
 # 天冬智选API接口设计文档
 
+1.0.15 · 2026-12-20 · 收购批号二维码和微信扫码追溯
+
 1.0.14 · 2026-12-20 · 收购分级、录入人、批号追溯及首页宣传素材更新
 
 1.0.13 · 2026-12-17 · 直径估算优化及毫米显示
@@ -9,7 +11,7 @@
 原基线 1.0.11 · 2026-12-16 · 前端 c0b4dab · 后端 188ad83
 
 
-基础地址：https://www.njwjxy.cn:30443/tiandong/api。JSON 请求；需要身份的请求携带 X-Openid（直接声明，无 Token）。成功格式 {data, requestId}，失败 {error:{code,message,fields?},requestId}，响应头 X-Request-Id。公开列表支持 page/pageSize/q，默认 20、最大 100，返回 {items,page,pageSize,total}。时间为 UTC ISO8601，金额和公斤数量为两位小数字符串。
+基础地址：https://www.njwjxy.cn:30443/tiandong/api。除扫码 HTML 和二维码 PNG 外，使用 JSON 请求；需要身份的请求携带 X-Openid（直接声明，无 Token）。成功格式 {data, requestId}，失败 {error:{code,message,fields?},requestId}，响应头 X-Request-Id。公开列表支持 page/pageSize/q，默认 20、最大 100，返回 {items,page,pageSize,total}。时间为 UTC ISO8601，金额和公斤数量为两位小数字符串。
 
 以下业务路径均相对基础地址。内部路径直接相对服务根地址。
 
@@ -36,6 +38,17 @@
 
 创建通常返回 201，重复幂等提交返回原结果；冲突 409，权限不足 403，不存在 404，字段校验 422，上传过大 413，不支持图片 415，依赖不可用 503。id 为服务端字符串，通用资源编辑及出售状态操作必须带当前 version，个人资料、角色及客服配置不要求此字段，过期返回 VERSION_CONFLICT。
 
+## 微信扫码追溯
+
+保存分级及管理端列表、详情的 grades 每项均返回 qrUrl。首次生成和历史批号采用同一规则。二维码内容是详情页 HTTPS 地址。以下两个 GET 无需登录，直接返回内容，不使用 JSON 外层。
+
+| 路径 | 响应 |
+| --- | --- |
+| /purchases/trace/{batch_no}/{tag} | 200 text/html。仅限本批号、类型、等级、本级最新重量、产地到区县、供货日期、分级日期（北京时间） |
+| /purchases/trace/{batch_no}/{tag}/qr.png | 200 image/png。黑白二维码和可读批号 |
+
+batch_no 为完整大写批号，tag 为该批号专属的 32 位小写十六进制标识。不存在、格式错误或标识不匹配返回 404。已撤回返回 410。错误页不展示业务数据，图片错误为空响应。响应禁用缓存。个人出售接口不下发 qrUrl。
+
 ## 收购分级与检索
 
 管理员列表在分页前按 q、supplyDate（YYYY-MM-DD）、status 取交集。q 对出售联系人、省市区县与详细地址连续文本、供货日期、批号取部分匹配，批号忽略大小写。列表按创建时间和 id 降序。状态可选待联系、洽谈中、已完成和已撤回。个人出售接口不返回分级数据。
@@ -58,7 +71,7 @@ PATCH /admin/purchases/{id}/grades 请求示例
 
 grade 为 1–4 的整数，各一次。weight（公斤）和 price（元/公斤）为非负十进制数，最多六位整数、两位小数。至少一项重量为正，有重量的等级必须填正单价。零重量等级也分配批号。每行仅接受这三个字段。
 
-成功时 data 返回 id、version、updatedAt、batchSource 和 grades。batchSource 记录首次分级时的 name、category、region、address、supplyDate。grades 按等级升序，每项含 grade、weight、price、amount（元，四舍五入到分）和 batchNo。例中共 22.50 公斤，合计 392.00 元。管理员列表和详情尚未录入时 grades 为空数组，无 batchSource。
+成功时 data 返回 id、version、updatedAt、batchSource 和 grades。batchSource 记录首次分级时的 name、category、region、address、supplyDate。grades 按等级升序，每项含 grade、weight、price、amount（元，四舍五入到分）、batchNo 和 qrUrl（只读的二维码 PNG 绝对地址）。例中共 22.50 公斤，合计 392.00 元。管理员列表和详情尚未录入时 grades 为空数组，无 batchSource。
 
 非管理员返回 403，记录不存在返回 404。已撤回返回 409 STATE_CONFLICT，旧版本返回 409 VERSION_CONFLICT，需重新加载。参数错误返回 422。已完成记录允许补录和纠正。服务端保留每级首次批号，不接受客户端指定批号。
 
@@ -167,6 +180,8 @@ measurements 数组下标加一对应新标注图编号。坐标单位为处理�
 | purchase | POST | `/purchases/{id}/resubmit` |
 | purchase | PATCH | `/admin/purchases/{id}/status` |
 | purchase | PATCH | `/admin/purchases/{id}/grades` |
+| purchase | GET | `/purchases/trace/{batch_no}/{tag}` |
+| purchase | GET | `/purchases/trace/{batch_no}/{tag}/qr.png` |
 | purchase | GET, POST | `/purchases` |
 | purchase | GET, PATCH | `/purchases/{id}` |
 | purchase | GET | `/admin/purchases` |

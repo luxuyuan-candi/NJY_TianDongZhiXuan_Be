@@ -135,3 +135,68 @@ def test_no_nickname_and_legacy_grades_never_attribute_last_editor():
     assert c.get(ADMIN+path, headers=admin).json()['data']['enteredBy'] is None
     edited = c.patch(url, headers={'X-Openid':'super'}, json=payload(2)).json()['data']
     assert edited['enteredBy'] is None
+
+
+def test_scan_all_labels_without_login_and_preserve_privacy(monkeypatch):
+    import cv2
+    import numpy as np
+    from common.config import settings
+    # Fixed IDs make the QR mask and decoder fixture reproducible across CI runs.
+    monkeypatch.setattr('services.catalog.uid', lambda: 'd' * 32)
+    monkeypatch.setattr('services.purchase.batches.uid', lambda: 'a' * 32)
+    c = TestClient(create_app('purchase'))
+    path = create(c)
+    saved = c.patch(ADMIN+path+'/grades', headers=admin, json=payload()).json()['data']
+    rows = saved['grades']
+    assert len({r['qrUrl'] for r in rows}) == 4
+    assert 'qrUrl' not in c.get(USER+path, headers=owner).text
+    for row in rows:
+        png = c.get(row['qrUrl'])
+        assert png.status_code == 200 and png.headers['content-type'] == 'image/png'
+        image = cv2.imdecode(np.frombuffer(png.content, np.uint8), cv2.IMREAD_GRAYSCALE)
+        detector = cv2.QRCodeDetector()
+        decoded, _, _ = detector.detectAndDecode(image)
+        assert decoded
+        assert decoded.startswith(settings.trace_base + '/')
+        assert decoded + '/qr.png' == row['qrUrl']
+        page = c.get(decoded)
+        assert page.status_code == 200 and page.headers['cache-control'] == 'no-store'
+        for field in (row['batchNo'], str(row['grade'])+' 级', row['weight'], '鲜天冬',
+                      '四川省 内江市 东兴区', sale['supplyDate'], '分级日期'):
+            assert field in page.text
+        assert ('暂无实收重量' in page.text) == (row['weight'] == '0.00')
+        for field in (sale['name'], sale['phone'], sale['address'], saved['enteredBy'],
+                      '单价', '金额', '12.30', '管理员', path[1:]):
+            assert field not in page.text
+        assert all(other['batchNo'] not in page.text for other in rows if other != row)
+
+
+def test_trace_integrity_corrections_and_withdrawal():
+    from common.db import Session
+    from services.models import PurchaseBatch
+    c = TestClient(create_app('purchase'))
+    path = create(c)
+    url = ADMIN+path+'/grades'
+    saved = c.patch(url, headers=admin, json=payload()).json()['data']
+    first, second = saved['grades'][:2]
+    png = first['qrUrl']
+    link = png.removesuffix('/qr.png')
+    for invalid in (link.replace(first['batchNo'], second['batchNo']), link+'0',
+                    link[:-32]+'0'*32, link[:-32]+'错误'):
+        for suffix in ('', '/qr.png'):
+            res = c.get(invalid+suffix)
+            assert res.status_code == 404 and first['batchNo'] not in res.text
+    with Session.begin() as db:
+        db.get(PurchaseBatch, first['batchNo']).source = {
+            **saved['batchSource'], 'region':['甲省','乙市','<script>bad()</script>']}
+    legacy = c.get(ADMIN+path, headers=admin).json()['data']['grades'][0]
+    assert legacy['qrUrl'] == png
+    body = payload(2)
+    body['grades'][0]['weight'] = '17.23'
+    assert c.patch(url, headers=admin, json=body).json()['data']['grades'][0]['qrUrl'] == png
+    page = c.get(link)
+    assert '17.23' in page.text and '<script>' not in page.text and '未记录' in page.text
+    assert c.post(USER+path+'/withdraw', headers=owner, json={'version':3}).status_code == 200
+    assert c.get(png).status_code == 410
+    page = c.get(link)
+    assert page.status_code == 410 and '已撤回' in page.text and first['batchNo'] not in page.text

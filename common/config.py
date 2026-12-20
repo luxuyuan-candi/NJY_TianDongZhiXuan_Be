@@ -15,6 +15,7 @@ class Settings:
     minio_password = os.getenv('MINIO_SECRET_KEY', '')
     bucket = os.getenv('MINIO_BUCKET', 'public-assets')
     public_base = os.getenv('PUBLIC_ASSET_BASE', 'https://www.njwjxy.cn:30443/tiandong-minio/public-assets')
+    trace_base = os.getenv('TRACE_BASE', 'https://www.njwjxy.cn:30443/tiandong/api/purchases/trace').rstrip('/')
     ai_base = os.getenv('AI_BASE_URL', 'https://api.deepseek.com')
     ai_model = os.getenv('AI_MODEL', 'deepseek-flash')
     ai_key = os.getenv('AI_API_KEY', '')
