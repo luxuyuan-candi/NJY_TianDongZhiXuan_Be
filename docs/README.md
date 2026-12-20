@@ -1,6 +1,6 @@
 # 天冬智选设计文档索引
 
-**1.0.15 · 2026-12-20 · 待发布**
+**1.0.15 · 2026-12-20 · 微信开发版**
 
 **原基线 1.0.11 · 2026-12-16**　微信小程序 [c0b4dab](https://github.com/luxuyuan-candi/NJY_TianDongZhiXuan_Fe/commit/c0b4dabfa33aef5fa905d79e1e81b7e670d5170b) · 后端 [188ad83](https://github.com/luxuyuan-candi/NJY_TianDongZhiXuan_Be/commit/188ad83b3a7a365815baf2917727de44ec5e8887)
 
@@ -16,6 +16,8 @@
 | [部署运维](deployment.md) | 构建、更新顺序、检查和回滚 | docs/deployment.md |
 
 ## 版本变化
+
+**1.0.15 · 部署与上传**　[前端 2bee11c](https://github.com/luxuyuan-candi/NJY_TianDongZhiXuan_Fe/commit/2bee11c055e5f5041f73b64128d3ee092b3f962e) 已通过微信开发者工具上传 1.0.15 开发版，包大小 1,872,067 字节，未提审或正式发布。[后端 26fb19e](https://github.com/luxuyuan-candi/NJY_TianDongZhiXuan_Be/commit/26fb19e922cad24afb027dca0ff996e38d90bd3d) 的[镜像构建](https://github.com/luxuyuan-candi/NJY_TianDongZhiXuan_Be/actions/runs/50638735767)通过。收购服务 2/2 就绪，存活和就绪探针正常，未变更数据库。线上只读检查 3 条历史收购记录的 12 个不同二维码，全部解码并匿名打开对应批次网页，核对公开字段与隐私隔离，错误标识返回 404。
 
 **1.0.15 · 批次二维码**　每级批号配独立二维码，微信扫码免登录查看公开详情，历史批号可用。前端 53 项、后端 45 项测试通过，23 条路由、28 个模板通过检查。已测试四级解码、改重保留原码、历史记录、撤回、错码及隐私隔离。未验证微信真机扫码与保存。
 

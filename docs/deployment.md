@@ -4,6 +4,8 @@
 
 ## 1.0.15 批次追溯
 
+2026-12-20　[前端 2bee11c](https://github.com/luxuyuan-candi/NJY_TianDongZhiXuan_Fe/commit/2bee11c055e5f5041f73b64128d3ee092b3f962e) 已通过微信开发者工具上传 1.0.15 开发版，包大小 1,872,067 字节，未提审或正式发布。[后端 26fb19e](https://github.com/luxuyuan-candi/NJY_TianDongZhiXuan_Be/commit/26fb19e922cad24afb027dca0ff996e38d90bd3d) 的[镜像构建](https://github.com/luxuyuan-candi/NJY_TianDongZhiXuan_Be/actions/runs/50638735767)通过。收购服务 2/2 就绪，存活和就绪探针正常，未变更数据库。线上只读检查 3 条历史收购记录的 12 个不同二维码，全部解码并匿名打开对应批次网页，核对公开字段与隐私隔离，错误标识返回 404。
+
 仅更新收购服务，沿用数据库 0003 和现有 Ingress。镜像需包含 qrcode 8.2、Pillow 和 services/purchase/trace.html。TRACE_BASE 默认为 https://www.njwjxy.cn:30443/tiandong/api/purchases/trace，使用可信 HTTPS 固定地址。更换域名须保留旧链接。访问日志按路由模板记录，避免在工单中附带真实二维码链接。
 
 部署后用管理端读取既有批号，下载并解码 PNG，匿名请求详情核对字段与隐私，检查错码返回 404。用测试环境验证撤回和改重。开发版需另用真机检查长按保存与微信扫码。回滚到 1.0.14 收购镜像会暂停扫码，批号及原始数据不变，恢复新版后旧码仍可使用。
