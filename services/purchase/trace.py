@@ -40,7 +40,7 @@ def trace_url(row):
 
 
 def lookup(batch_no, tag):
-    if not (re.fullmatch(r'TD[0-9]{8}-[0-9A-F]{12}-[1-4]', batch_no)
+    if not (re.fullmatch(r'TD[0-9]{8}-(?:[0-9A-F]{12}-|[0-9]{2,10}-S)[1-4]', batch_no)
             and re.fullmatch('[0-9a-f]{32}', tag)):
         return None, 404
     with Session() as db:

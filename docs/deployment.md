@@ -1,6 +1,12 @@
-# 天冬智选部署与运维（小程序 1.0.15）
+# 天冬智选部署与运维（1.0.16）
 
 初始环境记录为 2026-12-06，170.106.150.85，Kubernetes 1.30.12，节点 vm-0-14-ubuntu，namespace tiandong。应用镜像按 Git commit 标记，当前实际版本以 kubectl -n tiandong get deploy -o wide 中的各容器镜像及 Pod imageID 为准。
+
+## 1.0.16 · 每日价格与收购编号、种植基地、出售人查价
+
+1. 备份数据库和当前镜像，尤其是旧地块原始资料。迁移账号执行 alembic upgrade 0004。仅对 td_purchase 授予 purchase_daily_sequences、purchase_daily_prices 两表的 SELECT、INSERT、UPDATE 权限。全新初始化按 bootstrap.py 执行。不得重置或清空计数表。
+2. 更新收购和产业服务，复用 purchases、admin/purchases、lands 和 admin/lands 的 Ingress 前缀。验证参考价读写和权限、首次分级跨日编号、原二维码、个人详情隔离及基地电话公开范围。公开端只读已登记基地。管理员须核实旧地块资料、补齐字段并确认联系人同意公开后保存。
+3. 后端就绪后再更新小程序。回退时保留新表和批次，旧服务不能解析新码，旧土地页也不兼容新基地资料。优先修复并前滚。当前仅做本地测试，生产库迁移、部署与微信真机验收待执行。
 
 ## 1.0.15 批次追溯
 
@@ -92,7 +98,7 @@ GitHub Actions 在 main/版本标签运行测试并发布 GHCR 镜像。部署�
 1. 核对 GHCR 镜像和实际更新组件，记录原镜像。订单要求 Alembic 0002 及 td_product 对 product_orders 的 SELECT、INSERT。保留已有业务数据与密钥。
 2. 分级首次接入时先更新 diagnosis-worker，再更新 diagnosis-service。仅估径或绘图算法变化时检查 Worker 镜像。确认队列、对象存储、模型配置、健康探针和滚动更新状态。
 3. 在隔离环境验证购物车提交、幂等重放、跨用户隔离、订单历史及详情。检查疾病和分级任务分流、横竖尺、失败重试、原图与标注图、逐根直径及临界值提示。
-4. 前端运行 node scripts/check.js 和 node --test tests/*.test.js，后端运行 python -m pytest -q。核对 23 条路由、四项统计和五个导航选中态。分别记录开发版上传、审核及正式上线状态。
+4. 前端运行 node scripts/check.js 和 node --test tests/*.test.js，后端运行 python -m pytest -q。核对 24 条路由、四项统计和五个导航选中态。分别记录开发版上传、审核及正式上线状态。
 
 ## MinIO 网页管理入口（2026-12-06）
 

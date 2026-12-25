@@ -1,5 +1,7 @@
 # 天冬智选API接口设计文档
 
+1.0.16 · 2026-12-25 · 收购单号、种植基地、每日参考价和出售人查看分级
+
 1.0.15 · 2026-12-20 · 收购批号二维码和微信扫码追溯
 
 1.0.14 · 2026-12-20 · 收购分级、录入人、批号追溯及首页宣传素材更新
@@ -38,6 +40,10 @@
 
 创建通常返回 201，重复幂等提交返回原结果；冲突 409，权限不足 403，不存在 404，字段校验 422，上传过大 413，不支持图片 415，依赖不可用 503。id 为服务端字符串，通用资源编辑及出售状态操作必须带当前 version，个人资料、角色及客服配置不要求此字段，过期返回 VERSION_CONFLICT。
 
+## 每日参考价
+
+GET /purchases/prices/today 公开返回北京时间当日数据。管理员可通过 GET /admin/purchases/prices/{day} 指定 YYYY-MM-DD，PUT 同路径保存。返回 data 示例为 `{"date":"2026-12-20","version":1,"prices":["20.00","16.00","12.00","8.00"]}`。未发布时 version 为 0，prices 为空数组。写入请求仅需 version 和 prices，按 1 至 4 级顺序提供四个正数，单位元/公斤，最大 999999.99，最多两位小数。保存后版本加一，冲突返回 409，权限不足 403，非法日期或价格 422。
+
 ## 微信扫码追溯
 
 保存分级及管理端列表、详情的 grades 每项均返回 qrUrl。首次生成和历史批号采用同一规则。二维码内容是详情页 HTTPS 地址。以下两个 GET 无需登录，直接返回内容，不使用 JSON 外层。
@@ -47,11 +53,11 @@
 | /purchases/trace/{batch_no}/{tag} | 200 text/html。仅限本批号、类型、等级、本级最新重量、产地到区县、供货日期、分级日期（北京时间） |
 | /purchases/trace/{batch_no}/{tag}/qr.png | 200 image/png。黑白二维码和可读批号 |
 
-batch_no 为完整大写批号，tag 为该批号专属的 32 位小写十六进制标识。不存在、格式错误或标识不匹配返回 404。已撤回返回 410。错误页不展示业务数据，图片错误为空响应。响应禁用缓存。个人出售接口不下发 qrUrl。
+新批号如 TD20261220-01-S1。北京时间每日首次分级按单递增，四级共用最少两位单号，末段为 S1 至 S4。保留历史随机批号。batch_no 为完整大写批号，tag 为该批号专属的 32 位小写十六进制标识。不存在、格式错误或标识不匹配返回 404。已撤回返回 410。错误页不展示业务数据，图片错误为空响应。响应禁用缓存。个人出售接口不下发 qrUrl。
 
 ## 收购分级与检索
 
-管理员列表在分页前按 q、supplyDate（YYYY-MM-DD）、status 取交集。q 对出售联系人、省市区县与详细地址连续文本、供货日期、批号取部分匹配，批号忽略大小写。列表按创建时间和 id 降序。状态可选待联系、洽谈中、已完成和已撤回。个人出售接口不返回分级数据。
+管理员列表在分页前按 q、supplyDate（YYYY-MM-DD）、status 取交集。q 对出售联系人、省市区县与详细地址连续文本、供货日期、批号取部分匹配，批号忽略大小写。列表按创建时间和 id 降序。状态可选待联系、洽谈中、已完成和已撤回。个人列表不返回分级。GET /purchases/{id} 校验所属用户后返回 ownerGrades，未录入为空数组，已录入仅含 grade、weight、price、amount。其他用户读详情返回 404。
 
 未分级且未撤回的管理详情返回 pendingEnteredBy 供预览。首次保存由服务端读取当前管理员身份。请求体仅允许 version 和 grades，提交录入人字段会返回 422。保存响应、已分级的管理列表和详情返回只读 enteredBy（首次昵称或角色加 8 位识别码，旧记录无快照时为 null）。个人出售接口不返回这些字段，管理接口也不返回内部录入人账号引用。
 
@@ -80,10 +86,10 @@ grade 为 1–4 的整数，各一次。weight（公斤）和 price（元/公斤
 - 商品：name/categoryId/origin/status/description/parameters/logistics/fileIds/specs。specs 为 [{id?,name,price,min,stock}]，最少 1 个、最多 30，规格名不重复，stock 可为 0，其余金额/公斤数须大于 0。修改已有规格保留其 id，删除规格后购物车项失效。
 - 分类：name/description，名称唯一。
 - 出售：name/category（鲜天冬或干天冬）/phone/weight/price/region（三段）/address/supplyDate（YYYY-MM-DD）/fileIds。状态待联系、洽谈中、已完成、已撤回；已完成只读，撤回后可编辑并重新提交。
-- 土地：name/region/address/area/price/years/type（租赁/流转）/status（可咨询/已流转）/description/facilities/fileIds；面积为亩、价格为元/亩/年，年限正整数。
+- 种植基地沿用 /lands。必填 name、region（省市区县三段）、operator、area（亩）、contact、phone。fileIds 可选。保存后状态为已登记。管理端显示 needsUpdate 待补全标记，公开端仅显示已登记资料，含联系人及电话。
 - 资讯：name/summary/body/status（发布/下架）/fileIds（封面）/bodyFileIds（正文图）。
 - 专家：name/title/specialty/phone/wechat/description/fileIds，电话微信至少一项。
-- fileIds 保存文件服务标识，images/bodyImages 为服务端装配的公开 URL，不将客户端 URL 直接作为上传文件保存。商品/出售/土地最多 9 张，资讯/专家封面最多 1 张，资讯正文最多 9 张，诊断 1～3 张；商品/出售/土地/资讯至少 1 张。
+- fileIds 保存文件服务标识，images/bodyImages 为服务端装配的公开 URL，不将客户端 URL 直接作为上传文件保存。商品/出售/种植基地最多 9 张，资讯/专家封面最多 1 张，资讯正文最多 9 张，诊断 1～3 张；商品/出售/资讯至少 1 张。
 - 图片 PNG/JPEG/WebP，最大 10 MiB、4000 万像素；business 为 avatar/product/purchase/land/article/expert/diagnosis。
 
 ## 异步诊断
@@ -180,6 +186,8 @@ measurements 数组下标加一对应新标注图编号。坐标单位为处理�
 | purchase | POST | `/purchases/{id}/resubmit` |
 | purchase | PATCH | `/admin/purchases/{id}/status` |
 | purchase | PATCH | `/admin/purchases/{id}/grades` |
+| purchase | GET | `/purchases/prices/today` |
+| purchase | GET, PUT | `/admin/purchases/prices/{day}` |
 | purchase | GET | `/purchases/trace/{batch_no}/{tag}` |
 | purchase | GET | `/purchases/trace/{batch_no}/{tag}/qr.png` |
 | purchase | GET, POST | `/purchases` |

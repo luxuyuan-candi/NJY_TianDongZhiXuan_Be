@@ -12,7 +12,9 @@ Python + FastAPI 七个独立服务，单仓库单镜像；MySQL 按服务分表
 
 部署前通过一次性 Job 执行 alembic upgrade head，然后 python -m scripts.bootstrap、python -m scripts.seed。bootstrap 使用一次性初始化账号创建各领域数据库账号与文件服务 MinIO 子账号；业务服务不使用 root 账号。
 
-seed 只导入可编辑的示例商品、分类、土地、文章和专家图文，不创建虚构微信用户，不导入模拟出售信息或诊断结果。真实客服电话和微信由管理员填入。
+seed 只导入可编辑的示例商品、分类、待补全的旧地块、文章和专家图文，不创建虚构微信用户，不导入模拟出售信息或诊断结果。旧地块须在基地管理核实名称、面积，补全经营主体、联系人和电话后公开。真实客服电话和微信由管理员填入。
+
+1.0.16 功能须执行 Alembic 0004，为 td_purchase 授予 purchase_daily_sequences 和 purchase_daily_prices 表的查询、插入及更新权限，更新收购与产业服务。详见 [运维说明](docs/deployment.md)。
 
 ## API
 

@@ -143,7 +143,8 @@ def test_scan_all_labels_without_login_and_preserve_privacy(monkeypatch):
     from common.config import settings
     # Fixed IDs make the QR mask and decoder fixture reproducible across CI runs.
     monkeypatch.setattr('services.catalog.uid', lambda: 'd' * 32)
-    monkeypatch.setattr('services.purchase.batches.uid', lambda: 'a' * 32)
+    from datetime import datetime
+    monkeypatch.setattr('services.purchase.batches.now', lambda: datetime(2026, 12, 20))
     c = TestClient(create_app('purchase'))
     path = create(c)
     saved = c.patch(ADMIN+path+'/grades', headers=admin, json=payload()).json()['data']
@@ -200,3 +201,97 @@ def test_trace_integrity_corrections_and_withdrawal():
     assert c.get(png).status_code == 410
     page = c.get(link)
     assert page.status_code == 410 and '已撤回' in page.text and first['batchNo'] not in page.text
+
+
+def test_daily_serial_midnight_and_legacy(monkeypatch):
+    from datetime import datetime, date
+    from common.db import Session
+    from services.models import PurchaseSequence, PurchaseBatch
+    from services.purchase.trace import trace_url
+    c = TestClient(create_app('purchase'))
+    stamp = datetime(2026,12,19,16)
+    monkeypatch.setattr('services.purchase.batches.now', lambda: stamp)
+
+    def grade(key):
+        path = create(c,key)
+        rows = c.patch(ADMIN+path+'/grades',headers=admin,json=payload()).json()['data']['grades']
+        return path, rows
+
+    path, rows = grade('first')
+    assert [r['batchNo'] for r in rows] == [f'TD20261220-01-S{i}' for i in range(1,5)]
+    assert c.patch(ADMIN+path+'/grades',headers=admin,json=payload(2)).json()['data']['grades']==rows
+    assert grade('next')[1][0]['batchNo']=='TD20261220-02-S1'
+    with Session.begin() as db:
+        db.get(PurchaseSequence,date(2026,12,20)).serial=99
+        for r in rows:
+            row=db.get(PurchaseBatch,r['batchNo'])
+            row.batch_no=f'TD20261220-012345ABCDEF-{row.grade}'
+            old_link=trace_url(row)
+    assert grade('hundred')[1][0]['batchNo']=='TD20261220-100-S1'
+    stamp=datetime(2026,12,20,16)
+    assert grade('tomorrow')[1][0]['batchNo']=='TD20261221-01-S1'
+    assert c.patch(ADMIN+path+'/grades',headers=admin,json=payload(3)).status_code==200
+    assert c.get(old_link).status_code==200 and c.get(old_link+'/qr.png').status_code==200
+
+
+def test_daily_quotes_and_permissions(monkeypatch):
+    from datetime import datetime
+    c=TestClient(create_app('purchase'))
+    stamp=datetime(2026,12,20,15,59)
+    monkeypatch.setattr('services.purchase.daily.now', lambda: stamp)
+    public=USER+'/prices/today'
+    url=ADMIN+'/prices/2026-12-20'
+    body={'prices':['21.5','18','12.01','5'],'version':0}
+    assert c.get(public).json()['data']=={'date':'2026-12-20','version':0,'prices':[]}
+    assert c.get(url,headers=owner).status_code==403
+    assert c.put(url,headers=owner,json=body).status_code==403
+    assert c.get(url+'0',headers=admin).status_code==422
+    for prices in (['4'],['1','0','2','3'],['1','6.321','2','3'],['1000000']*4):
+        assert c.put(url,headers=admin,json={**body,'prices':prices}).status_code==422
+    assert c.put(url,headers=admin,json=body).status_code==200
+    assert c.put(url,headers=admin,json=body).status_code==409
+    assert c.get(public).json()['data']['prices']==['21.50','18.00','12.01','5.00']
+    assert c.put(url,headers=admin,json={'version':1,'prices':['12']*4}).status_code==200
+    stamp=datetime(2026,12,20,16)
+    assert c.get(public).json()['data']['prices']==[]
+    assert c.get(url,headers=admin).json()['data']['version']==2
+
+
+def test_base_contacts_and_unconverted_lands():
+    from common.db import Session
+    from services.models import Land
+    c=TestClient(create_app('industry'))
+    url=BASE+'admin/lands'
+    with Session.begin() as db:
+        db.add(Land(id='old',name='地块',status='可咨询',payload={'price':'80','years':'5'}))
+    assert c.get(BASE+'lands').json()['data']['total']==0
+    assert c.get(BASE+'lands/old').status_code==404
+    assert c.get(url+'/old',headers=admin).json()['data']['needsUpdate']
+    data=dict(name='示范基地',region=sale['region'],area='27.1',operator='合作社',
+              contact='李老师',phone='0832-1234567',version=1)
+    assert c.post(url,headers=owner,json=data).status_code==403
+    for change in ({'operator':''},{'area':'0'},{'phone':'abc'},{'contact':''}):
+        assert c.post(url,headers=admin,json={**data,**change}).status_code==422
+    assert c.patch(url+'/old',headers=admin,json=data).status_code==200
+    row=c.get(BASE+'lands/old').json()['data']
+    assert row['phone']==data['phone'] and row['area']=='27.10' and 'price' not in row
+    assert c.get(BASE+'lands?q=合作社').json()['data']['total']==1
+
+
+def test_seller_only_sees_own_saved_values():
+    c=TestClient(create_app('purchase'))
+    path=create(c)
+    detail=USER+path
+    assert c.get(detail,headers=owner).json()['data']['ownerGrades']==[]
+    url=ADMIN+path+'/grades'
+    c.patch(url,headers=admin,json=payload())
+    data=c.get(detail,headers=owner).json()['data']
+    assert len(data['ownerGrades'])==4
+    assert data['ownerGrades'][0]=={'grade':1,'weight':'2.01','price':'1.50','amount':'3.02'}
+    assert not {'enteredBy','batchSource','grades'} & data.keys()
+    assert c.get(detail,headers={'X-Openid':'other'}).status_code==404
+    updated=payload(2)
+    updated['grades'][0]['price']='12'
+    c.patch(url,headers=admin,json=updated)
+    assert c.get(detail,headers=owner).json()['data']['ownerGrades'][0]['amount']=='24.12'
+    assert c.patch(url,headers=owner,json=payload(3)).status_code==403

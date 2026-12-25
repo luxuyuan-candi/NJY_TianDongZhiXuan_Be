@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1320" viewBox="0 0 1600 1320" role="img"><title>天冬智选 1.0.15 页面与流程</title><desc>五项导航，二十三条路由，购买、出售、收购分级与识别流程</desc><g font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1320" viewBox="0 0 1600 1320" role="img"><title>天冬智选 1.0.16 页面与流程</title><desc>五项导航，二十四条路由，购买、出售、收购分级与识别流程</desc><g font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif">
 <rect x="0" y="0" width="1600" height="1320" rx="0" fill="#f1f6f2"/>
 <text x="54" y="78" fill="#183f35" font-size="38" font-weight="700" text-anchor="start">天冬智选　/　页面与流程</text>
-<text x="1546" y="73" fill="#416656" font-size="20" font-weight="500" text-anchor="end">1.0.15     ·     2026-12-20     /     23 条注册路由</text>
-<text x="54" y="125" fill="#507266" font-size="20" font-weight="400" text-anchor="start">按主要入口分组，跨栏目复用的页面只列一次。首页宣传图进入「走进天冬」，「找天冬地」副标题为「寻找种植基地」。</text>
+<text x="1546" y="73" fill="#416656" font-size="20" font-weight="500" text-anchor="end">1.0.16     ·     2026-12-25     /     24 条注册路由</text>
+<text x="54" y="125" fill="#507266" font-size="20">首页轮播当日四级参考价，点击查看全部。管理工作台按日期配置价格、维护种植基地。出售人可在本人详情核对收购金额。</text>
 <rect x="50" y="192" width="292" height="633" rx="18" fill="#ffffff"/>
 <rect x="50" y="192" width="292" height="68" rx="18" fill="#d6eade"/>
 <text x="196" y="235" fill="#16533d" font-size="26" font-weight="700" text-anchor="middle">首页</text>
@@ -30,8 +30,12 @@
 <text x="72" y="635" fill="#183f35" font-size="21" font-weight="600" text-anchor="start">关于天冬智选</text>
 <text x="72" y="659" fill="#55776b" font-size="16" font-weight="400" text-anchor="start">info</text>
 </g>
-<text x="72" y="713" fill="#537367" font-size="18" font-weight="400" text-anchor="start">商品、资讯、土地、专家</text>
-<text x="72" y="744" fill="#537367" font-size="18" font-weight="400" text-anchor="start">共用列表和详情页</text>
+<g id="page-prices">
+<text x="72" y="703" fill="#183f35" font-size="21" font-weight="600">每日价格</text>
+<text x="72" y="727" fill="#55776b" font-size="16">prices</text>
+</g>
+<text x="72" y="772" fill="#537367" font-size="18" font-weight="400" text-anchor="start">商品、资讯、种植基地、专家</text>
+<text x="72" y="799" fill="#537367" font-size="18" font-weight="400" text-anchor="start">共用列表和详情页</text>
 <rect x="352" y="192" width="292" height="633" rx="18" fill="#ffffff"/>
 <rect x="352" y="192" width="292" height="68" rx="18" fill="#d6eade"/>
 <text x="498" y="235" fill="#16533d" font-size="26" font-weight="700" text-anchor="middle">客服</text>
@@ -160,7 +164,7 @@
 <text x="1143" y="1029" fill="#183f35" font-size="20" font-weight="400" text-anchor="middle">公司跟进</text>
 <text x="1283" y="1028" fill="#447a5d" font-size="23" font-weight="500" text-anchor="middle">→</text>
 <rect x="1298" y="990" width="250" height="62" rx="12" fill="#ffffff"/>
-<text x="1423" y="1029" fill="#183f35" font-size="20" font-weight="400" text-anchor="middle">线下洽谈与完成</text>
+<text x="1423" y="1029" fill="#183f35" font-size="20" font-weight="400" text-anchor="middle">本人查看分级和金额</text>
 <rect x="50" y="1070" width="108" height="62" rx="14" fill="#16533d"/>
 <text x="104" y="1110" fill="white" font-size="22" font-weight="600" text-anchor="middle">辨别</text>
 <rect x="178" y="1070" width="250" height="62" rx="12" fill="#ffffff"/>
@@ -189,7 +193,7 @@
 <text x="863" y="1189" fill="#183f35" font-size="20" font-weight="400" text-anchor="middle">分级录入与金额确认</text>
 <text x="1003" y="1188" fill="#447a5d" font-size="23" font-weight="500" text-anchor="middle">→</text>
 <rect x="1018" y="1150" width="250" height="62" rx="12" fill="#ffffff"/>
-<text x="1143" y="1189" fill="#183f35" font-size="20" font-weight="400" text-anchor="middle">生成批号与二维码</text>
+<text x="1143" y="1189" fill="#183f35" font-size="20" font-weight="400" text-anchor="middle">按日编号与生成二维码</text>
 <text x="1283" y="1188" fill="#447a5d" font-size="23" font-weight="500" text-anchor="middle">→</text>
 <rect x="1298" y="1150" width="250" height="62" rx="12" fill="#ffffff"/>
 <text x="1423" y="1189" fill="#183f35" font-size="20" font-weight="400" text-anchor="middle">微信扫码看批次详情</text>

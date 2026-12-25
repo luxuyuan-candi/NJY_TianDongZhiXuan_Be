@@ -81,7 +81,7 @@ def validate(kind,data):
             require(s['name'] not in names,'规格名称重复'); names.add(s['name'])
             for key,label in [('price','价格'),('min','起订量'),('stock','库存')]: s[key]=decimal_value(s.get(key,''),label,key=='stock')
     elif kind in ['sales','lands']:
-        fields(d,['name','address'])
+        fields(d,['name','address'] if kind=='sales' else ['name','operator','contact','phone'])
         require(isinstance(d.get('region'),list) and len(d['region'])==3 and all(d['region']),'请选择省、市、区县')
         if kind=='sales':
             fields(d,['phone','category','supplyDate'])
@@ -91,21 +91,21 @@ def validate(kind,data):
             except ValueError: raise Problem('供货日期格式错误')
             d['weight']=decimal_value(d.get('weight',''),'重量');d['price']=decimal_value(d.get('price',''),'预售价')
         else:
-            require(d.get('type') in ['租赁','流转'],'土地类型无效')
-            require(d.get('status') in ['可咨询','已流转'],'土地状态无效')
-            require(bool(re.fullmatch(r'[1-9]\d*',str(d.get('years','')))),'年限须为正整数')
-            d['area']=decimal_value(d.get('area',''),'面积');d['price']=decimal_value(d.get('price',''),'年单价')
+            require(all(isinstance(d.get(k), str) and 0 < len(d[k]) <= 200
+                        for k in ('name', 'operator', 'contact', 'phone')), '请填写完整的基地资料')
+            require(all(isinstance(x, str) and x.strip() for x in d['region']), '请选择有效区县')
+            d['area']=decimal_value(d.get('area',''),'种植面积')
     elif kind=='articles':
         fields(d,['name','body']);require(d.get('status') in ['发布','下架'],'资讯状态无效')
     elif kind=='experts':
         fields(d,['name','specialty']);require(bool(d.get('phone') or d.get('wechat')),'电话与微信至少填一项')
     elif kind=='service': fields(d,['phone','wechat','hours'])
-    if kind in ['experts','service'] and d.get('phone'):
+    if kind in ['experts','service','lands'] and d.get('phone'):
         require(bool(re.fullmatch(r'(1\d{10}|0\d{2,3}-?\d{7,8}|400-?\d{3}-?\d{4})',str(d['phone']))),'电话号码格式错误')
     if kind in ['products','sales','lands','articles','experts']:
         ids=d.get('fileIds',[]);max_images=1 if kind in ['articles','experts'] else 9
         require(isinstance(ids,list) and len(ids)<=max_images,'图片数量超出限制')
-        if kind!='experts': require(len(ids)>0,'至少上传一张图片')
+        if kind not in ['experts','lands']: require(len(ids)>0,'至少上传一张图片')
         require(all(isinstance(x,str) and len(x)<=64 for x in ids),'图片引用无效')
         body=d.get('bodyFileIds',[]);require(isinstance(body,list) and len(body)<=9,'正文图片最多 9 张')
     return d

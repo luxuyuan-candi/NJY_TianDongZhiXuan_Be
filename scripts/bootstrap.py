@@ -8,7 +8,7 @@ TABLES={
  'auth':[],
  'user':['users','user_role_changes','user_role_guard'],
  'product':['product_categories','products','product_specs'],
- 'purchase':['purchase_intents','purchase_status_events','purchase_idempotency','purchase_grade_batches'],
+ 'purchase':['purchase_intents','purchase_status_events','purchase_idempotency','purchase_grade_batches','purchase_daily_sequences','purchase_daily_prices'],
  'industry':['lands','articles','experts','customer_service_settings'],
  'diagnosis':['diagnosis_tasks','diagnosis_outbox','diagnosis_attempts'],
  'file':['files','file_references']}

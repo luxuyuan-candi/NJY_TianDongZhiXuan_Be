@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from sqlalchemy import String, Integer, JSON, DateTime, Numeric, Text, UniqueConstraint, Index
 from sqlalchemy.orm import Mapped, mapped_column
@@ -53,6 +53,21 @@ class Spec(Base):
     stock: Mapped[float]=mapped_column(Numeric(14,2))
 class Purchase(Record,Base):
     __tablename__='purchase_intents'
+class PurchaseSequence(Base):
+    __tablename__ = 'purchase_daily_sequences'
+    day: Mapped[date] = mapped_column(primary_key=True)
+    serial: Mapped[int] = mapped_column(Integer)
+
+
+class DailyPrice(Base):
+    __tablename__ = 'purchase_daily_prices'
+    day: Mapped[date] = mapped_column(primary_key=True)
+    prices: Mapped[list] = mapped_column(JSON)
+    version: Mapped[int] = mapped_column(Integer)
+    actor: Mapped[str] = mapped_column(String(128))
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+
+
 class PurchaseBatch(Base):
     __tablename__ = 'purchase_grade_batches'
     __table_args__ = (UniqueConstraint('purchase_id', 'grade'),)

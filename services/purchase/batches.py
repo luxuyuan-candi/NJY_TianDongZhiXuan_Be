@@ -1,14 +1,15 @@
 import re
-from datetime import date, timedelta
+from datetime import date
 from decimal import Decimal, ROUND_HALF_UP
 
 from fastapi import Request
 from sqlalchemy import select
 
-from common.api import actor, digest, require, result, uid
+from common.api import actor, digest, require, result
 from common.db import Session, now
 from services.models import Purchase, PurchaseBatch
 from services.purchase.trace import trace_url
+from services.purchase.daily import next_prefix
 
 
 def filter_purchases(stmt, keyword, supply_date, status):
@@ -60,12 +61,20 @@ def attach_batches(db, items):
             item['batchSource'] = {key: row.source.get(key) for key in SOURCE_FIELDS}
             # Older rows only have the last editor. Never attribute them to that editor.
             item['enteredBy'] = row.source.get('enteredBy')
-        amount = (row.weight * row.price).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
         item['grades'].append({
-            'grade': row.grade, 'batchNo': row.batch_no, 'qrUrl': trace_url(row) + '/qr.png',
-            'weight': format(row.weight, '.2f'), 'price': format(row.price, '.2f'),
-            'amount': format(amount, '.2f')
+            **grade_values(row), 'batchNo': row.batch_no, 'qrUrl': trace_url(row) + '/qr.png'
         })
+
+
+def grade_values(row):
+    amount = (row.weight * row.price).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+    return {'grade': row.grade, 'weight': format(row.weight, '.2f'),
+            'price': format(row.price, '.2f'), 'amount': format(amount, '.2f')}
+
+
+def owner_grades(db, sale_id):
+    query = select(PurchaseBatch).where(PurchaseBatch.purchase_id == sale_id)
+    return [grade_values(row) for row in db.scalars(query.order_by(PurchaseBatch.grade))]
 
 
 def parse_grades(rows):
@@ -98,7 +107,8 @@ async def save_grades(id: str, request: Request, body: dict):
         existing = {r.grade: r for r in db.scalars(
             select(PurchaseBatch).where(PurchaseBatch.purchase_id == id))}
         stamp = now()
-        prefix = (stamp + timedelta(hours=8)).strftime('TD%Y%m%d-') + uid()[:12].upper()
+        require(not existing or len(existing) == 4, '分级记录不完整，请核对批号', 409, 'STATE_CONFLICT')
+        prefix = None if existing else next_prefix(db, stamp)
         if existing:
             source = next(iter(existing.values())).source
         else:
@@ -107,7 +117,7 @@ async def save_grades(id: str, request: Request, body: dict):
         for grade, (weight, price) in values.items():
             row = existing.get(grade)
             if row is None:
-                row = PurchaseBatch(purchase_id=id, grade=grade, batch_no=f'{prefix}-{grade}',
+                row = PurchaseBatch(purchase_id=id, grade=grade, batch_no=f'{prefix}-S{grade}',
                                     source=source, created_at=stamp)
                 db.add(row)
             row.weight, row.price = weight, price

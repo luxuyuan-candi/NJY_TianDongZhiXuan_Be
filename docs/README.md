@@ -1,6 +1,6 @@
 # 天冬智选设计文档索引
 
-**1.0.15 · 2026-12-20 · 微信开发版**
+**1.0.16 · 2026-12-25**　上次开发版 1.0.15
 
 **原基线 1.0.11 · 2026-12-16**　微信小程序 [c0b4dab](https://github.com/luxuyuan-candi/NJY_TianDongZhiXuan_Fe/commit/c0b4dabfa33aef5fa905d79e1e81b7e670d5170b) · 后端 [188ad83](https://github.com/luxuyuan-candi/NJY_TianDongZhiXuan_Be/commit/188ad83b3a7a365815baf2917727de44ec5e8887)
 
@@ -11,11 +11,13 @@
 | [产品功能](product.md) | 用户流程、角色、字段、边界与验收 | — |
 | [页面概图](pages.svg) | 五个导航入口、典型路径、共享页与管理入口 | — |
 | [后端架构](architecture.md) | 服务边界、异步状态机、分级算法 | docs/architecture.md |
-| [API 接口](api.md) | 契约、报文示例、64 个业务及内部方法与路径组合，另计探针 | docs/api.md |
-| [数据库](database.md) | 20 张业务表、字段、索引及迁移 | docs/database.md |
+| [API 接口](api.md) | 契约、报文示例、67 个业务及内部方法与路径组合，另计探针 | docs/api.md |
+| [数据库](database.md) | 22 张业务表、字段、索引及迁移 | docs/database.md |
 | [部署运维](deployment.md) | 构建、更新顺序、检查和回滚 | docs/deployment.md |
 
 ## 版本变化
+
+**1.0.16 · 2026-12-25**　批号按北京时间每日顺序编号，保留旧码。新增种植基地、每日四级价格与出售人只读分级明细。需迁移到 0004 并更新收购、产业服务。前端 56 项、后端 49 项本地测试通过，24 条路由、29 个模板通过编译检查。临时 SQLite 库完成 0003 → 0004 迁移、事务回滚和 105 次并发取号验证。未验证线上 MySQL、微信真机或提交发布。
 
 **1.0.15 · 部署与上传**　[前端 2bee11c](https://github.com/luxuyuan-candi/NJY_TianDongZhiXuan_Fe/commit/2bee11c055e5f5041f73b64128d3ee092b3f962e) 已通过微信开发者工具上传 1.0.15 开发版，包大小 1,872,067 字节，未提审或正式发布。[后端 26fb19e](https://github.com/luxuyuan-candi/NJY_TianDongZhiXuan_Be/commit/26fb19e922cad24afb027dca0ff996e38d90bd3d) 的[镜像构建](https://github.com/luxuyuan-candi/NJY_TianDongZhiXuan_Be/actions/runs/50638735767)通过。收购服务 2/2 就绪，存活和就绪探针正常，未变更数据库。线上只读检查 3 条历史收购记录的 12 个不同二维码，全部解码并匿名打开对应批次网页，核对公开字段与隐私隔离，错误标识返回 404。
 
@@ -47,6 +49,7 @@
 
 | 版本 | 小程序功能演进 |
 | --- | --- |
+| 1.0.16 | 每日单号、种植基地、四级参考价和出售人查看收购结果 |
 | 1.0.15 | 收购详情分级二维码、微信扫码查看批次公开网页 |
 | 1.0.14 | 首页宣传图与视频、收购四级计价、首次录入人、批号追溯、组合检索与日期筛选修复 |
 | 1.0.13 | 优化刻度拟合与轮廓估径，标注图和明细按一位小数厘米显示 |
@@ -69,7 +72,8 @@
 
 | 页面 | 路由 | 用途 |
 | --- | --- | --- |
-| 首页 | `pages/index/index` | 搜索、买卖、种植服务、产品、资讯、视频与关于 |
+| 首页 | `pages/index/index` | 搜索、每日价格轮播、买卖、种植服务、产品、资讯、视频与关于 |
+| 每日价格 | `pages/prices/index` | 当日四级参考价，管理工作台按日期维护 |
 | 客服 | `pages/service/index` | 公司电话、微信、服务时间及说明 |
 | 智能辨别 | `pages/grade/index` | 拍照或选图，查看 1–4 级及非鲜标准 |
 | 辨别记录 | `pages/grade-history/index` | 本人分级历史，分页查看，含 4 级时显示件数 |
@@ -77,11 +81,11 @@
 | 我的订单 | `pages/orders/index` | 按提交时间倒序，保持返回位置 |
 | 订单详情 | `pages/order-detail/index` | 订单快照、明细、总额与复制单号 |
 | 我的 | `pages/profile/index` | 资料卡、四项统计、常用工具、管理工作台 |
-| 分类列表 | `pages/catalog/index` | 按类型浏览商品、资讯、土地或专家 |
+| 分类列表 | `pages/catalog/index` | 按类型浏览商品、资讯、种植基地或专家 |
 | 内容详情 | `pages/detail/index` | 四类内容共用，商品含客服与购物车浮层 |
 | 综合搜索 | `pages/search/index` | 全部与四个分类标签 |
 | 出售信息 | `pages/sales/index` | 本人出售列表，收购管理按出售人、供货地、日期、批号和状态检索，可单独清除日期 |
-| 出售详情 | `pages/sale-detail/index` | 编辑、撤回、重新提交，管理员维护状态、分级、金额和批号，查看首次录入人、放大和保存各级二维码。扫码打开免登录网页，不占小程序路由 |
+| 出售详情 | `pages/sale-detail/index` | 本人只读查看收购分级、单价与金额，可编辑出售资料、撤回和重新提交。管理员维护状态、分级、金额和批号，查看首次录入人、放大和保存各级二维码。扫码打开免登录网页，不占小程序路由 |
 | 通用编辑 | `pages/editor/index` | 出售登记及管理员各类资料表单 |
 | 病虫智诊 | `pages/diagnosis/index` | 选择 1–3 张图片并提交任务 |
 | 诊断记录 | `pages/history/index` | 病虫历史，终态可删除 |
@@ -89,7 +93,7 @@
 | 个人资料 | `pages/account/index` | 头像、昵称、手机号 |
 | 关于天冬智选 | `pages/info/index` | 静态公司与产业服务介绍 |
 | 宣传视频 | `pages/video/index` | 从首页主图或关于页进入「走进天冬」网络播放页 |
-| 管理列表 | `pages/admin/index` | 管理员维护商品、分类、土地、资讯和专家 |
+| 管理列表 | `pages/admin/index` | 管理员维护商品、分类、种植基地、资讯和专家 |
 | 人员管理 | `pages/users/index` | 超级管理员调整用户角色 |
 | 演示设置 | `pages/demo/index` | 仅 mock 模式启用，真实环境关闭 |
 
