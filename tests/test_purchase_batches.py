@@ -295,3 +295,23 @@ def test_seller_only_sees_own_saved_values():
     c.patch(url,headers=admin,json=updated)
     assert c.get(detail,headers=owner).json()['data']['ownerGrades'][0]['amount']=='24.12'
     assert c.patch(url,headers=owner,json=payload(3)).status_code==403
+
+
+def test_imported_bases_keep_source_and_area_text_without_fake_phone():
+    from common.db import Session
+    from services.models import Land
+    c = TestClient(create_app('industry'))
+    url = BASE+'admin/lands'
+    data = dict(name='基地',region=sale['region'],area='每村约1000亩',operator='',contact='',phone='',
+                directory={'sequence':1,'source':'报道','illustrationId':'image'},fileIds=['image'])
+    assert c.post(url, headers=admin, json=data).status_code == 422
+    with Session.begin() as db:
+        db.add(Land(id='import',name='基地',status='已登记',payload=data))
+    item = c.get(BASE+'lands/import').json()['data']
+    assert item['illustrated'] and not item['needsUpdate'] and item['area']==data['area']
+    assert item['phone']==item['contact']==''
+    edit = {'version':1,'area':'','directory':{},'fileIds':[],'contact':'李老师','phone':'0832-1234567'}
+    updated = c.patch(url+'/import',headers=admin,json=edit).json()['data']
+    assert updated['area']=='' and not updated['illustrated']
+    assert updated['directory']==data['directory'] and updated['phone']==edit['phone']
+    assert c.patch(url+'/import',headers=admin,json={'version':2,'phone':'123'}).status_code==422

@@ -1,5 +1,7 @@
 # 天冬智选API接口设计文档
 
+1.0.17 · 2026-12-25 · 种植基地清单资料和示意图
+
 1.0.16 · 2026-12-25 · 收购单号、种植基地、每日参考价和出售人查看分级
 
 1.0.15 · 2026-12-20 · 收购批号二维码和微信扫码追溯
@@ -86,7 +88,8 @@ grade 为 1–4 的整数，各一次。weight（公斤）和 price（元/公斤
 - 商品：name/categoryId/origin/status/description/parameters/logistics/fileIds/specs。specs 为 [{id?,name,price,min,stock}]，最少 1 个、最多 30，规格名不重复，stock 可为 0，其余金额/公斤数须大于 0。修改已有规格保留其 id，删除规格后购物车项失效。
 - 分类：name/description，名称唯一。
 - 出售：name/category（鲜天冬或干天冬）/phone/weight/price/region（三段）/address/supplyDate（YYYY-MM-DD）/fileIds。状态待联系、洽谈中、已完成、已撤回；已完成只读，撤回后可编辑并重新提交。
-- 种植基地沿用 /lands。必填 name、region（省市区县三段）、operator、area（亩）、contact、phone。fileIds 可选。保存后状态为已登记。管理端显示 needsUpdate 待补全标记，公开端仅显示已登记资料，含联系人及电话。
+- 种植基地沿用 /lands。手工创建必填 name、region（省市区县三段）、operator、area（亩）、contact、phone。fileIds 可选。保存后状态为已登记。管理端显示 needsUpdate 待补全标记，公开端仅显示已登记资料，含已填写的联系人及电话。
+- 清单导入的基地含只读 directory（sequence、source、date、remark、illustrationId）。通过普通创建或更新请求无法设置此标记。此类记录 area 为含单位的面积原文，允许空字符串，operator、contact、phone 亦可为空。填写电话时仍须校验。illustrated 表示当前图片含生成的示意图。
 - 资讯：name/summary/body/status（发布/下架）/fileIds（封面）/bodyFileIds（正文图）。
 - 专家：name/title/specialty/phone/wechat/description/fileIds，电话微信至少一项。
 - fileIds 保存文件服务标识，images/bodyImages 为服务端装配的公开 URL，不将客户端 URL 直接作为上传文件保存。商品/出售/种植基地最多 9 张，资讯/专家封面最多 1 张，资讯正文最多 9 张，诊断 1～3 张；商品/出售/资讯至少 1 张。

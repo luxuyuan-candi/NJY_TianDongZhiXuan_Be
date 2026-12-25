@@ -81,7 +81,7 @@ def validate(kind,data):
             require(s['name'] not in names,'规格名称重复'); names.add(s['name'])
             for key,label in [('price','价格'),('min','起订量'),('stock','库存')]: s[key]=decimal_value(s.get(key,''),label,key=='stock')
     elif kind in ['sales','lands']:
-        fields(d,['name','address'] if kind=='sales' else ['name','operator','contact','phone'])
+        if kind=='sales': fields(d,['name','address'])
         require(isinstance(d.get('region'),list) and len(d['region'])==3 and all(d['region']),'请选择省、市、区县')
         if kind=='sales':
             fields(d,['phone','category','supplyDate'])
@@ -91,10 +91,18 @@ def validate(kind,data):
             except ValueError: raise Problem('供货日期格式错误')
             d['weight']=decimal_value(d.get('weight',''),'重量');d['price']=decimal_value(d.get('price',''),'预售价')
         else:
-            require(all(isinstance(d.get(k), str) and 0 < len(d[k]) <= 200
-                        for k in ('name', 'operator', 'contact', 'phone')), '请填写完整的基地资料')
+            imported = bool(d.get('directory'))
+            require(isinstance(d.get('name'),str) and bool(d['name']), '请填写基地名称')
+            for key in ('operator','contact','phone'):
+                value = d.get(key, '')
+                require(isinstance(value, str) and len(value) <= 200 and (imported or value),
+                        '请填写完整的基地资料')
+                d[key] = value
             require(all(isinstance(x, str) and x.strip() for x in d['region']), '请选择有效区县')
-            d['area']=decimal_value(d.get('area',''),'种植面积')
+            if imported:
+                require(isinstance(d.get('area'), str) and len(d['area']) <= 200, '请填写不超过 200 字的面积说明')
+            else:
+                d['area']=decimal_value(d.get('area',''),'种植面积')
     elif kind=='articles':
         fields(d,['name','body']);require(d.get('status') in ['发布','下架'],'资讯状态无效')
     elif kind=='experts':

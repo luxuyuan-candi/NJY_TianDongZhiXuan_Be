@@ -16,7 +16,7 @@ FIELDS={
  'categories':['name','description'],
  'products':['name','categoryId','origin','status','description','parameters','logistics','fileIds','specs'],
  'sales':['name','category','phone','weight','price','region','address','supplyDate','fileIds'],
- 'lands':['name','region','operator','area','contact','phone','fileIds'],
+ 'lands':['name','region','operator','area','contact','phone','fileIds','directory'],
  'articles':['name','summary','body','status','fileIds','bodyFileIds'],
  'experts':['name','title','specialty','phone','wechat','description','fileIds']}
 P='/tiandong/api'
@@ -33,7 +33,10 @@ async def present(kind,rows,db):
         d['bodyImages']=[lookup[x] for x in d.get('bodyFileIds',[]) if x in lookup]
     if kind=='lands':
         for item in data:
-            item['needsUpdate'] = not all(item.get(k) for k in ('operator', 'contact', 'phone'))
+            item['needsUpdate'] = item['status'] != '已登记'
+            directory = item.get('directory')
+            if directory:
+                item['illustrated'] = directory.get('illustrationId') in item.get('fileIds', [])
     if kind=='products':
         cats={c.id:c.name for c in db.scalars(select(Category)).all()}
         specs=db.scalars(select(Spec).where(Spec.product_id.in_([r.id for r in rows]))).all() if rows else []
@@ -114,7 +117,12 @@ def install(kind,router):
             if id: require(r is not None,'记录不存在',404,'NOT_FOUND');require(body.get('version')==r.version,'资料已更新，请重新加载',409,'VERSION_CONFLICT')
             if kind=='sales' and r:
                 require(r.owner==user['id'],'只能编辑本人记录',403,'FORBIDDEN');require(r.status!='已完成','已完成记录不可修改',409,'STATE_CONFLICT')
-            merged={**(r.payload if r else {}),**body};d=validate(kind,merged);d={k:d[k] for k in FIELDS[kind] if k in d}
+            # Only a trusted import may supply provenance and allow partial base records.
+            if kind == 'lands':
+                body.pop('directory', None)
+            merged={**(r.payload if r else {}),**body}
+            d=validate(kind,merged)
+            d={k:d[k] for k in FIELDS[kind] if k in d}
             require(len(d.get('name',''))<=200,'名称最多 200 字')
             await resolve_files(d.get('fileIds',[])+d.get('bodyFileIds',[]))
             if kind=='products': require(db.get(Category,d['categoryId']) is not None,'商品分类不存在')
