@@ -6,7 +6,13 @@
 
 1. 备份数据库和当前镜像，尤其是旧地块原始资料。迁移账号执行 alembic upgrade 0004。仅对 td_purchase 授予 purchase_daily_sequences、purchase_daily_prices 两表的 SELECT、INSERT、UPDATE 权限。全新初始化按 bootstrap.py 执行。不得重置或清空计数表。
 2. 更新收购和产业服务，复用 purchases、admin/purchases、lands 和 admin/lands 的 Ingress 前缀。验证参考价读写和权限、首次分级跨日编号、原二维码、个人详情隔离及基地电话公开范围。公开端只读已登记基地。管理员须核实旧地块资料、补齐字段并确认联系人同意公开后保存。
-3. 后端就绪后再更新小程序。回退时保留新表和批次，旧服务不能解析新码，旧土地页也不兼容新基地资料。优先修复并前滚。当前仅做本地测试，生产库迁移、部署与微信真机验收待执行。
+3. 后端就绪后再更新小程序。回退时保留新表和批次，旧服务不能解析新码，旧土地页也不兼容新基地资料。优先修复并前滚。
+
+2026-12-25　[前端 15f5ec1](https://github.com/luxuyuan-candi/NJY_TianDongZhiXuan_Fe/commit/15f5ec19b7614b8f08b2fd5b2ebb8db1d308ecf6) 已上传微信开发版 1.0.16（1,882,280 字节）。[后端 ba73f57](https://github.com/luxuyuan-candi/NJY_TianDongZhiXuan_Be/commit/ba73f57074f2e35cf7509c048fa37fc544c3a7ed) [构建通过](https://github.com/luxuyuan-candi/NJY_TianDongZhiXuan_Be/actions/runs/51770985074)，收购与产业服务各 2/2 就绪，探针正常。MySQL 已迁移至 0004。开发版上传回执不代表审核或正式发布，未做微信真机验收。
+
+服务器 /var/backups/tiandong 中保存迁移前的数据库和两个 Deployment 配置，前缀为 pre-purchase-0004-20261225T103223Z。已验证压缩、21 张表的建表语句、导出结束标记和 SHA-256，未进行整库还原演练。迁移 Job tiandong-purchase-0004-ba73f57 已完成。新增两表授权仅限 SELECT、INSERT 和 UPDATE。迁移前后均有 16 个批号及 2 条原地块。
+
+在收购服务独立进程中用模拟角色及真实 MySQL 回滚事务验证了价格新增与更新、连续两单及各四级批号、出售人明细，确认测试数据未保留。公网核对当日价格与管理端一致，抽测 4 个旧二维码均可解码、匿名查看，未展示单价。核验时当日价格未配置，两条旧地块待补全，公开列表为空。
 
 ## 1.0.15 批次追溯
 

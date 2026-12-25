@@ -1,6 +1,6 @@
 # 天冬智选设计文档索引
 
-**1.0.16 · 2026-12-25**　上次开发版 1.0.15
+**1.0.16 · 2026-12-25**　微信开发版 1.0.16
 
 **原基线 1.0.11 · 2026-12-16**　微信小程序 [c0b4dab](https://github.com/luxuyuan-candi/NJY_TianDongZhiXuan_Fe/commit/c0b4dabfa33aef5fa905d79e1e81b7e670d5170b) · 后端 [188ad83](https://github.com/luxuyuan-candi/NJY_TianDongZhiXuan_Be/commit/188ad83b3a7a365815baf2917727de44ec5e8887)
 
@@ -17,7 +17,9 @@
 
 ## 版本变化
 
-**1.0.16 · 2026-12-25**　批号按北京时间每日顺序编号，保留旧码。新增种植基地、每日四级价格与出售人只读分级明细。需迁移到 0004 并更新收购、产业服务。前端 56 项、后端 49 项本地测试通过，24 条路由、29 个模板通过编译检查。临时 SQLite 库完成 0003 → 0004 迁移、事务回滚和 105 次并发取号验证。未验证线上 MySQL、微信真机或提交发布。
+**1.0.16 · 2026-12-25**　批号按北京时间每日顺序编号，保留旧码。新增种植基地、每日四级价格与出售人只读分级明细。前端 56 项、后端 49 项本地测试通过，24 条路由、29 个模板通过编译检查。临时 SQLite 库完成 0003 → 0004 迁移、事务回滚和 105 次并发取号验证。
+
+[前端 15f5ec1](https://github.com/luxuyuan-candi/NJY_TianDongZhiXuan_Fe/commit/15f5ec19b7614b8f08b2fd5b2ebb8db1d308ecf6) 已上传微信开发版 1.0.16（1,882,280 字节）。[后端 ba73f57](https://github.com/luxuyuan-candi/NJY_TianDongZhiXuan_Be/commit/ba73f57074f2e35cf7509c048fa37fc544c3a7ed) [构建通过](https://github.com/luxuyuan-candi/NJY_TianDongZhiXuan_Be/actions/runs/51770985074)，收购与产业服务各 2/2 就绪，探针正常。MySQL 已迁移至 0004。开发版上传回执不代表审核或正式发布，未做微信真机验收。
 
 **1.0.15 · 部署与上传**　[前端 2bee11c](https://github.com/luxuyuan-candi/NJY_TianDongZhiXuan_Fe/commit/2bee11c055e5f5041f73b64128d3ee092b3f962e) 已通过微信开发者工具上传 1.0.15 开发版，包大小 1,872,067 字节，未提审或正式发布。[后端 26fb19e](https://github.com/luxuyuan-candi/NJY_TianDongZhiXuan_Be/commit/26fb19e922cad24afb027dca0ff996e38d90bd3d) 的[镜像构建](https://github.com/luxuyuan-candi/NJY_TianDongZhiXuan_Be/actions/runs/50638735767)通过。收购服务 2/2 就绪，存活和就绪探针正常，未变更数据库。线上只读检查 3 条历史收购记录的 12 个不同二维码，全部解码并匿名打开对应批次网页，核对公开字段与隐私隔离，错误标识返回 404。
 
