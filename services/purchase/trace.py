@@ -70,7 +70,7 @@ def public_fields(row):
     return {
         'number': row.batch_no, 'grade': str(row.grade),
         'category': category if category in ('鲜天冬', '干天冬') else '天冬',
-        'weight': format(row.weight, '.2f'), 'area': area, 'supply': supply,
+        'weight': format(row.weight * 2, '.2f'), 'area': area, 'supply': supply,
         'graded': (row.created_at + timedelta(hours=8)).date().isoformat(),
         'note': '该等级暂无实收重量' if not row.weight else '',
     }
@@ -89,7 +89,7 @@ def trace_page(batch_no: str, tag: str):
 DETAIL = Template("""
 <section>
   <h1>$category <span>$grade 级</span></h1>
-  <p>本级实收重量</p><strong>$weight <small>公斤</small></strong>
+  <p>本级实收重量</p><strong>$weight <small>斤</small></strong>
   <aside>$note</aside>
 </section>
 <dl>

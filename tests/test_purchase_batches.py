@@ -1,3 +1,4 @@
+from decimal import Decimal
 from fastapi.testclient import TestClient
 from common.application import create_app
 
@@ -162,7 +163,7 @@ def test_scan_all_labels_without_login_and_preserve_privacy(monkeypatch):
         assert decoded + '/qr.png' == row['qrUrl']
         page = c.get(decoded)
         assert page.status_code == 200 and page.headers['cache-control'] == 'no-store'
-        for field in (row['batchNo'], str(row['grade'])+' 级', row['weight'], '鲜天冬',
+        for field in (row['batchNo'], str(row['grade'])+' 级', f"{Decimal(row['weight']) * 2:.2f} <small>斤</small>", '鲜天冬',
                       '四川省 内江市 东兴区', sale['supplyDate'], '分级日期'):
             assert field in page.text
         assert ('暂无实收重量' in page.text) == (row['weight'] == '0.00')
@@ -196,7 +197,7 @@ def test_trace_integrity_corrections_and_withdrawal():
     body['grades'][0]['weight'] = '17.23'
     assert c.patch(url, headers=admin, json=body).json()['data']['grades'][0]['qrUrl'] == png
     page = c.get(link)
-    assert '17.23' in page.text and '<script>' not in page.text and '未记录' in page.text
+    assert '34.46 <small>斤</small>' in page.text and '<script>' not in page.text and '未记录' in page.text
     assert c.post(USER+path+'/withdraw', headers=owner, json={'version':3}).status_code == 200
     assert c.get(png).status_code == 410
     page = c.get(link)
